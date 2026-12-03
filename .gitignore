@@ -1,0 +1,4 @@
+/deps/
+/memories/
+# Type checking reads it, so it is versioned even where a global ignore excludes it.
+!/.luarc.json

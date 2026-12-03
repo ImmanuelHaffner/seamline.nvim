@@ -40,7 +40,7 @@ Commits are GPG-signed; never bypass signing.
 ### Lua
 
 - Maximum line width 120 columns.
-- `require'module'` for simple requires.
+- `require 'module'` for simple requires, the form StyLua produces.
 - Prefer `vim.api.*` over Vimscript.
 - Annotate public functions and types with LuaCATS (`---@param`, `---@class`).
 - Modules return a table `M`; no globals beyond what `v:lua` evaluation of the statusline requires.

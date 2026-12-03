@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, ${{ matrix.neovim }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, neovim: v0.11.7 }
+          - { os: ubuntu-latest, neovim: stable, golden: '1' }
+          - { os: macos-latest, neovim: stable, golden: '1' }
+    env:
+      GOLDEN: ${{ matrix.golden }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+      - name: Pinned dependency revisions
+        id: deps
+        run: echo "mini_test=$(sed -n 's/^MINI_TEST_REV := //p' Makefile)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: deps
+          key: deps-mini.test-${{ steps.deps.outputs.mini_test }}
+      - name: Install coreutils for timeout
+        if: runner.os == 'macOS'
+        run: brew install coreutils
+      - run: nvim --version
+      - run: make test
+
+  lint:
+    runs-on: ubuntu-latest
+    env:
+      LUALS_VERSION: 3.19.1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: JohnnyMorganz/stylua-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: 2.5.2
+          args: --check lua tests scripts
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      - name: Install lua-language-server
+        run: |
+          dir="$RUNNER_TEMP/lua-language-server"
+          mkdir -p "$dir"
+          curl -sSfL "https://github.com/LuaLS/lua-language-server/releases/download/${LUALS_VERSION}/lua-language-server-${LUALS_VERSION}-linux-x64.tar.gz" | tar xz -C "$dir"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+      - run: make typecheck

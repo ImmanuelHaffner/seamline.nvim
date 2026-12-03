@@ -181,7 +181,7 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
   - `MINI_TEST_REV := 35c67cb7f2dc` (mini.test `v0.18.0`); `deps/mini.test` clones `nvim-mini/mini.test` and checks out that commit.
   - `test: deps` runs `scripts/test.sh`; `FILES`, `TIMEOUT`, `SEED` and `UPDATE_SCREENSHOTS` pass through the environment.
   - `format`, `format-check` (StyLua on `lua tests scripts bench`), `typecheck` (`lua-language-server --check lua --checklevel=Warning`).
-- **File**: `.stylua.toml` — 120 columns, four spaces, single quotes preferred, `call_parentheses = "None"` to keep `require'module'`.
+- **File**: `.stylua.toml` — 120 columns, four spaces, single quotes preferred, `call_parentheses = "None"` for `require 'module'` (StyLua always puts a space before a call without parentheses).
 - **File**: `.luarc.json` — LuaJIT runtime, `vim` global, Neovim's runtime as library.
 - **File**: `.gitignore` — `deps/`, `memories/`.
 
