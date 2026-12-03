@@ -8,12 +8,14 @@ seamline.nvim is a statusline plugin for Neovim, written in Lua; its Lua namespa
 Its defining property is that transitions between segments (chevrons, slants, half circles) are coloured correctly by construction, however segments appear, disappear, or shrink with the window width.
 Around that it provides segment caching keyed by scope, event- and timer-driven refresh with debouncing and throttling, async providers, and priority-based shrinking.
 
-The project is in its design phase; there is no code yet.
+The design is complete and implementation follows `docs/impl-plan.md`.
 
 - `docs/design.md` is the design and the source of truth for the implementation.
   It is self-contained: it must make sense without any other document.
   Change it before or together with the code it governs, never after.
 - `docs/testing.md` designs the test harness, the CI workflow and the benchmarks.
+- `docs/impl-plan.md` breaks the implementation into milestones, each with its files, tests and Definition of Done; it says what to build next.
+  Milestone labels (`M0`, `M1`, …) belong to the plan alone: never use them in code, comments, test names, commit messages or pull requests.
 - `docs/investigation.md` records the survey that motivated the project: the predecessor setup, the prior art, and measurements.
   It is a chronological log; append timestamped sections rather than editing earlier ones.
   The design never cites it.
