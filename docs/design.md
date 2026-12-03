@@ -623,8 +623,10 @@ Clicks require `'mouse'` to include the mode the user is in; seamline does not c
 ## Highlights
 
 Every distinct style — `fg`, `bg` and attributes — maps to one highlight group, created on first use and cached.
+A style is identified by its colour specifications as written, literal or group name, and the attributes it sets to `true`; an attribute set to `false` looks like an unset one, so it does not make a new style.
 Group names in `hl` are resolved with `nvim_get_hl{ link = false }`, also cached.
-`ColorScheme` clears both caches and re-resolves lazily; no content is invalidated, because content stores styles, not group names.
+`ColorScheme` invalidates both caches: colours are resolved again when next asked for, and every pooled group keeps its name and is redefined from the new colours the next time a draw uses it, which also restores the groups the scheme's `:highlight clear` emptied.
+No content is invalidated, because content stores styles, not group names.
 Chunk styles merge over the segment's `hl`, and every segment closes by restoring its own group, so a chunk cannot leak its colour into a transition.
 Resolving a group's colours honours `reverse`: many colour schemes define `StatusLine` reversed, so its visible background is its `fg`, and transitions must be coloured from what is visible.
 

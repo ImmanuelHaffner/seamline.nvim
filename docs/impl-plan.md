@@ -516,9 +516,9 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 - **File**: `lua/seamline/hl.lua`
 - **Content / Logic**: implements [The group pool](design.md#the-group-pool):
-  - `M.group(style) -> string` keys the style by its sorted, serialised fields, returns its pooled name, or takes a free name, or `Seamline<n+1>`, defining it with `nvim_set_hl`.
-  - `M.size()`, `M.collect(live: table<string, true>)` clears every name not in `live` (`nvim_set_hl(0, name, {})`) and returns it to the free list; `M.reset()` clears all names and empties the pool.
-  - Collection is triggered by its caller when `M.size() > 256`; until M10 the live set is the names of the strings returned by the latest draw of each statusline.
+  - `M.group(style) -> string` keys the style by its colour specs and the attributes it sets, returns its pooled name, or takes the lowest free name, or `Seamline<n+1>`, defining it with `nvim_set_hl`; an entry defined before the last `on_colorscheme` is redefined when next used.
+  - `M.size()`, `M.over_limit()` (`size > M.LIMIT`, 256), `M.collect(live: table<string, true>)` clears every name not in `live` (`nvim_set_hl(0, name, {})`) and returns it to the free list; `M.reset()` clears all names and empties the pool.
+  - Collection is triggered by its caller when `M.over_limit()`; until M10 the live set is the names of the strings returned by the latest draw of each statusline.
 
 ### Tests
 
