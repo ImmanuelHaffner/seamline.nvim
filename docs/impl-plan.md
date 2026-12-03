@@ -190,7 +190,7 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 - **File**: `.github/workflows/ci.yml`
 - **Content / Logic** ([Continuous integration](testing.md#continuous-integration)):
   - Triggers on push to `main` and on pull requests; concurrency group per ref with `cancel-in-progress`.
-  - `test` job, matrix `{ ubuntu-latest, v0.11.7 }`, `{ ubuntu-latest, stable }`, `{ macos-latest, stable }`, using `rhysd/action-setup-vim@v1` with `neovim: true`; caches `deps/` keyed on `MINI_TEST_REV`; installs coreutils on macOS; runs `make test`.
+  - `test` job, matrix `{ ubuntu-latest, v0.12.7 }`, `{ ubuntu-latest, stable }`, `{ macos-latest, stable }`, using `rhysd/action-setup-vim@v1` with `neovim: true`; caches `deps/` keyed on `MINI_TEST_REV`; installs coreutils on macOS; runs `make test`.
   - Sets `GOLDEN=1` on the stable entries, read from M18 on.
   - `lint` job: `JohnnyMorganz/stylua-action@v5` in check mode, and LuaLS from a pinned release running `make typecheck`.
 
@@ -985,7 +985,7 @@ These drive clicks with `nvim_input_mouse` on the statusline row of a headless c
 
 ### Definition of Done
 
-- [ ] Both behaviours are covered on 0.11 and stable.
+- [ ] Both behaviours are covered on 0.12 and stable.
 
 ---
 

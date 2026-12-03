@@ -17,7 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, neovim: v0.11.7 }
+          # The oldest supported release at its latest patch; equal to stable until 0.13.
+          - { os: ubuntu-latest, neovim: v0.12.7 }
           - { os: ubuntu-latest, neovim: stable, golden: '1' }
           - { os: macos-latest, neovim: stable, golden: '1' }
     env:

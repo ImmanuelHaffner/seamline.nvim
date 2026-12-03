@@ -53,7 +53,7 @@ CodeCompanion's suite works this way, with fifteen references (codecompanion.nvi
 
 Two limits shape how goldens are used.
 Attribute codes name *distinct* attributes in order of appearance, not colours, so a screenshot shows that a transition differs from its neighbours, not that it has the right colour; colour correctness is what `H.cells` and `H.expect_seamless` check.
-A screenshot also captures Neovim's own rendering of the screen, which may change between releases, so golden cases run only against the latest stable release and are skipped on 0.11.
+A screenshot also captures Neovim's own rendering of the screen, which may change between releases, so golden cases run only against the latest stable release and are skipped on older ones.
 Children for golden cases start at four lines, enough for a buffer line and the statusline, so a reference holds little that seamline does not draw.
 
 ### Time
@@ -146,7 +146,7 @@ GitHub Actions runs on every push to `main` and every pull request; GitHub's run
 
 | Job | What it runs |
 |---|---|
-| `test` | `make test` on Ubuntu against Neovim 0.11 (the oldest supported release, at its latest patch) and the latest stable release, and on macOS against the latest stable release |
+| `test` | `make test` on Ubuntu against Neovim 0.12 (the oldest supported release, at its latest patch) and the latest stable release, and on macOS against the latest stable release |
 | `lint` | StyLua in check mode, and LuaLS type checking of `lua/` |
 | `coverage` | `make check-design-coverage` |
 

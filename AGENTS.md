@@ -25,7 +25,7 @@ The design is complete and implementation follows `docs/impl-plan.md`.
 The working copy is loaded by lazy.nvim with `dev = true`, so it is lazy's plugin directory itself and edits take effect on the next Neovim start.
 The consuming configuration gates the spec with `cond`, not `enabled`: lazy treats a disabled plugin as unused and `:Lazy clean` would delete this working copy.
 
-Target Neovim 0.11 or later.
+Target Neovim 0.12 or later.
 
 ## Conventions
 
