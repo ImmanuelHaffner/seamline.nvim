@@ -386,13 +386,13 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
   - At a level, splits the deficit, capped by the combined slack, among the level's shrinkable items in proportion to their slack, by largest remainder with ties broken by line order (DD23), and calls each item's `fit` with its reduced target.
   - Then hides the level's items one at a time, the one farthest from its group's anchor first (left: the rightmost; right: the leftmost; center: the outermost), recomputing the total after each.
   - Refill visits the levels that lost width in descending order: first grows shrunk items towards natural, then shows hidden items whose minimum fits the surplus, nearest the anchor first, each at the widest fit the surplus allows.
-  - The total is the sum of item widths plus `boundary_width(a, b)` for every adjacent visible pair and gap, recomputed whenever visibility changes.
+  - The total is the sum of item widths plus `boundary_width(a, b)` for every adjacent pair of the visible sequence `EDGE, left, FILL, [center, FILL], right, EDGE`, where `layout.FILL` and `layout.EDGE` stand for gaps and outer edges, recomputed whenever visibility changes.
+  - Items come in line order; layout derives each one's distance from its group's anchor.
 
 ```lua
 ---@class seamline.LayoutItem
----@field id integer
+---@field id any
 ---@field group 'left'|'center'|'right'
----@field distance integer                 -- from the group's anchor, 1 = nearest
 ---@field natural integer
 ---@field minimum integer
 ---@field fit fun(width: integer): integer -- width of the fitted content
@@ -400,14 +400,18 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 ---@field priority integer
 
 ---@class seamline.Layout
----@field widths table<integer, integer|false>   -- false: hidden
+---@field widths table<any, integer|false>   -- by id; false: hidden
 ---@field total integer
+---@field left integer                       -- cells of each side, boundaries included
+---@field center integer
+---@field right integer
+---@field has_center boolean
 ```
 
 #### M3.2 — Placement
 
 - **File**: `lua/seamline/layout.lua`
-- **Content / Logic**: `M.place(layout, items, budget, centering) -> { left_gap: integer, right_gap: integer }` centres `center` on the window, or in the gap when a side reaches past its half or `centering = 'gap'` ([Groups](design.md#groups)); gaps may be zero.
+- **Content / Logic**: `M.place(layout, budget, centering) -> { left_gap: integer, right_gap?: integer }` centres `center` on the window, or in the gap when a side reaches past its half or `centering = 'gap'` ([Groups](design.md#groups)); gaps may be zero, and `right_gap` is `nil` when no centre segment is visible.
 
 #### M3.3 — Generators
 

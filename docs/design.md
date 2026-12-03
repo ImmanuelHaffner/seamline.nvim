@@ -493,12 +493,14 @@ Layout runs in two phases, starting with every visible segment at its natural wi
 
 1. **Shed.**
    Visit levels in ascending order, stopping as soon as the line fits.
-   At each level, the remaining deficit, up to their combined slack, is split among the level's shrinkable segments in proportion to their slack, rounded to cells, and each is fitted to its reduced target.
-   Then the level's segments are hidden one at a time, the one farthest from its group's anchor first (the outer edge for `left` and `right`, the middle for `center`), with the deficit recomputed after each, because the set of transitions changes.
+   At each level, the remaining deficit, up to their combined slack, is split among the level's shrinkable segments in proportion to their slack, and each is fitted to its reduced target.
+   Shares are rounded to cells by largest remainder: each segment gets the whole part of its exact share, and the cells left over go one each to the largest fractional parts, ties to the segment earlier in the line, so the shares add up to exactly what is needed.
+   Then the level's segments are hidden one at a time, the one farthest from its group's anchor first (the outer edge for `left` and `right`, the middle for `center`), ties to the segment later in the line, with the deficit recomputed after each, because the set of transitions changes.
 2. **Refill.**
    Shedding overshoots: a hidden segment or a coarse variant frees more than needed, and `fit` may return less than its target.
    Visit the levels that lost width in descending order.
-   At each, first grow the shrunk segments, then show the hidden ones whose minimum fits the surplus, nearest their group's anchor first, each at the widest fit the surplus allows.
+   At each, first grow the shrunk segments: the surplus is split in proportion to the width each has lost, rounded as above, and what a coarse segment cannot use is then offered to each in turn, nearest its group's anchor first.
+   Then show the hidden ones whose minimum fits the surplus, nearest their group's anchor first, ties to the segment earlier in the line, each at the widest fit the surplus allows.
 
 The result depends only on the values, the budget and the line, so the draw memo applies.
 Lines have a few dozen segments at most, and `fit` results are memoised, so a layout costs microseconds and runs only when the memo misses.
