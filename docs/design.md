@@ -671,16 +671,21 @@ The library doubles as the reference for writing segments: each one exercises a 
 | Module | Responsibility |
 |---|---|
 | `seamline` | `setup`, `draw`, `invalidate`, public types |
+| `seamline.compose` | The body of `draw` for one line: entry lookups, synchronous providers, fitting, layout, transitions and serialisation into the statusline string |
 | `seamline.spec` | Validation and normalisation of the configuration |
 | `seamline.cache` | Entries, scope keys, versions, cleanup |
+| `seamline.context` | Draw contexts from `g:statusline_winid`, scope contexts and scope keys |
 | `seamline.scheduler` | Autocmds, timers, debounce and throttle, display records, async runs, redraw coalescing |
 | `seamline.render` | Values to styled chunks with widths; `fit` memo |
 | `seamline.layout` | Shed and refill under a budget, centring (pure) |
 | `seamline.transition` | Boundary resolution and cells (pure) |
 | `seamline.hl` | Style-to-group and group-to-colour caches, the group pool and its collection |
 | `seamline.click` | Handler ids, the dispatcher, click context |
+| `seamline.errors` | Stored errors per segment and line, and their notifications, deferred with `vim.schedule` because most errors arise while the statusline is evaluated |
+| `seamline.health` | `:checkhealth seamline`: validity of the configuration and the stored errors |
 | `seamline.segments` | Core segment factories |
 | `seamline.clock` | `now()` and timers, the only source of time for the scheduler, so tests can substitute a virtual clock |
+| `seamline.debug` | The spans of segments and transitions in the last draw of each statusline, so tests can check every transition cell against its neighbours |
 
 ## Testing and performance
 
@@ -712,8 +717,8 @@ Before `1.0`, a minor version may break compatibility; every breaking change is 
 2. Timers, debounce, throttle, async providers, retries and redraw coalescing.
 3. Slots, clicks and `override_local`.
 4. Core segments and benchmarks.
-5. Port the author's line onto them and replace galaxyline.
-6. The help file and README, then tag `v0.1.0`.
+5. The help file and README.
+6. Port the author's line onto seamline and replace galaxyline, then tag `v0.1.0`.
 
 ## Settled questions
 

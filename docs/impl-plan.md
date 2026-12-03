@@ -52,7 +52,7 @@ The test harness and CI exist from the first milestone, so every capability land
 | DD22 | Introspection for tests | `seamline.debug` exposes the spans of segments and transitions of the last draw per statusline (M6) | Inferring spans from rendered cells |
 | DD23 | Rounding a proportional split | Largest remainder, ties broken by line order (M3) | Plain rounding, whose shares need not sum to the deficit |
 
-DD22 and DD23 were found while planning; `docs/design.md` gains them with the milestones that introduce them.
+DD22 and DD23 were found while planning; `docs/design.md` lists `seamline.debug` in [Modules](design.md#modules) already, and gains DD23 with M3.
 
 ### Branch and repo setup
 
@@ -615,7 +615,6 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 - [ ] `require'seamline'.setup(<the design's example>)` draws a correct, seamless line in a clean Neovim.
 - [ ] Every draw-path test calls `H.expect_seamless`.
-- [ ] `docs/design.md` documents `seamline.debug` in [Modules](design.md#modules) (DD22).
 
 ---
 
