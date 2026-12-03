@@ -13,6 +13,7 @@ The project is in its design phase; there is no code yet.
 - `docs/design.md` is the design and the source of truth for the implementation.
   It is self-contained: it must make sense without any other document.
   Change it before or together with the code it governs, never after.
+- `docs/testing.md` designs the test harness, the CI workflow and the benchmarks.
 - `docs/investigation.md` records the survey that motivated the project: the predecessor setup, the prior art, and measurements.
   It is a chronological log; append timestamped sections rather than editing earlier ones.
   The design never cites it.
@@ -49,6 +50,13 @@ The function the `statusline` option evaluates runs for every window on every re
 It may read caches, compute the layout, and concatenate; it must never spawn processes, perform I/O, or call a provider whose cached result is still valid.
 `docs/design.md` states the exact invariant; any change that weakens it needs a design change first.
 
+### Performance-sensitive changes
+
+Code is performance-sensitive when it runs while Neovim evaluates the statusline: `draw` and its memo, cache lookups, `render` and `fit`, `layout`, `transition`, highlight resolution, and slot splicing.
+A commit or pull request that changes such code must include the output of `make bench-compare BASE=<the base it builds on>`, run on one machine, so reviewers can check the numbers against the budgets in `docs/design.md`.
+Paste the table into the pull request description, and into the commit body when the commit stands alone.
+A change that exceeds a budget is not merged; a change that stays within budget but slows a scenario by more than 10% says why the cost is worth it.
+
 ### Markdown
 
 Never hard-wrap prose.
@@ -61,4 +69,13 @@ Pin claims about other repositories' code to a commit: repository, date, and SHA
 
 ## Testing
 
-Tests will use [mini.test](https://github.com/echasnovski/mini.nvim), run headless through `make test`.
+Tests use [mini.test](https://github.com/nvim-mini/mini.test), run through `make test`, one Neovim process per file; `docs/testing.md` describes the layers, the helpers and the rules that keep tests hermetic.
+
+- Every behaviour the design documents needs a test, and every test set declares the design sections it covers (`make check-design-coverage` enforces both directions).
+- A case's name states the rule it verifies.
+- Tests never sleep: time comes from the virtual clock, async results from fake providers.
+- Anything that touches editor state runs in a fresh child Neovim per case.
+
+A full run must stay under 20 seconds on a developer machine; when it approaches that, speeding it up comes first (see `docs/testing.md`).
+
+`make test FILES=<file>` runs one file, and `SEED=<n>` reproduces a property-test failure.

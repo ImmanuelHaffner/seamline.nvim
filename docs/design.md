@@ -278,12 +278,28 @@ flowchart TD
   T --> O[Concatenate]
 ```
 
+### Setup and reload
+
+`setup` may be called any number of times, and every call after the first behaves exactly like the first: it tears down everything the previous call created and builds afresh from the new configuration.
+That makes reloading a configuration during development, or switching between configurations, safe and predictable.
+
+Teardown removes, in order:
+
+1. Every autocmd, all of which live in one augroup that is cleared.
+2. Every timer, including pending debounce, throttle and retry timers.
+3. Every async run in flight, through its cancel handle; a late `done` from one is ignored.
+4. Every cache entry, memo, display record and click handler id.
+5. Every highlight group seamline defined, through the pool described in **Highlights**.
+
+It then sets `statusline` again and requests a redraw of every statusline, so the new configuration is on screen at once.
+A `setup` that fails validation changes nothing: the error is reported, and the previous configuration keeps running.
+
 ### Draw
 
 `setup` sets `statusline` to `%!v:lua.require'seamline'.draw()`.
 For each window, `draw` builds the draw context from `g:statusline_winid`, with the width budget `columns` under `laststatus=3` and the window width otherwise, then:
 
-1. Picks the first line whose `when` accepts the context.
+1. Picks the first line whose `when` accepts the context; a `when` that raises an error counts as `false`, so the next line is tried.
    Predicates must be cheap and side-effect free.
 2. Looks up each segment's entry under its key — the scope key derived from the draw context, or `key` of the scope context — and records the entry as displayed (see **Async providers**).
    A fresh value is used as is.
@@ -588,18 +604,36 @@ Clicks require `'mouse'` to include the mode the user is in; seamline does not c
 
 ## Highlights
 
-Every distinct style — `fg`, `bg` and attributes — maps to one highlight group, `Seamline_<hash>`, created on first use and cached.
+Every distinct style — `fg`, `bg` and attributes — maps to one highlight group, created on first use and cached.
 Group names in `hl` are resolved with `nvim_get_hl{ link = false }`, also cached.
 `ColorScheme` clears both caches and re-resolves lazily; no content is invalidated, because content stores styles, not group names.
 Chunk styles merge over the segment's `hl`, and every segment closes by restoring its own group, so a chunk cannot leak its colour into a transition.
 Resolving a group's colours honours `reverse`: many colour schemes define `StatusLine` reversed, so its visible background is its `fg`, and transitions must be coloured from what is visible.
 
+### The group pool
+
+All groups seamline defines are named `Seamline` followed by a number, so they are recognisable and never collide with a user's or a colour scheme's.
+A dedicated highlight namespace would be the cleaner boundary, and the statusline does honour a window's namespace, but a window has only one, set with `nvim_win_set_hl_ns`: claiming it would take it from the user and from any plugin that uses it for the same window.
+
+Neovim cannot delete a highlight group: `:highlight clear` empties it, but the name and its ID remain.
+seamline therefore bounds the number of groups by reusing names rather than creating new ones:
+
+- The pool maps styles to names and keeps a free list.
+  A new style takes a free name, or the next number when none is free.
+- A name is *live* while a stored statusline string — a memo, or a slot's last rendering — refers to it.
+- When the pool holds more than 256 names, the next draw schedules a collection with `vim.schedule`, outside any draw: every name that is not live loses its style and is cleared and returned to the free list.
+- Only names that are not live are reused, and that matters: redefining a group recolours every place already drawn with it, so reusing a live name would repaint a line that has not been redrawn.
+
+The number of names in use is thereby bounded by the styles currently on screen plus 256, whatever the `hl` functions compute.
+The expectation remains a small, fixed palette — the mode colours, a few severities — for which the pool never collects at all; collection exists so that a segment computing colours from data, such as a gradient by percentage, cannot grow the highlight table without bound.
+Teardown in `setup` clears every name the pool has handed out and resets it.
+
 ## Errors
 
 Providers, `render`, `fit`, `hl` functions, `when` predicates and click handlers run under `pcall`.
-A failing synchronous segment is hidden; a failing async one keeps its last value and is retried, as described above.
+A failing synchronous segment is hidden; a failing async one keeps its last value and is retried, as described above; a failing `when` rejects its line.
 Each error is stored, and `:checkhealth seamline` lists the stored errors.
-`vim.notify` reports a segment once per session: a synchronous one on its first error, an async one when it gives up, so failures that a retry recovers from stay silent.
+`vim.notify` reports a segment, or a line's `when`, once per session: a synchronous one on its first error, an async one when it gives up, so failures that a retry recovers from stay silent.
 A failing click handler is reported every time, since a click is a deliberate act and a silent failure would look like a click that missed.
 A failure never breaks the rest of the line.
 
@@ -643,15 +677,14 @@ The library doubles as the reference for writing segments: each one exercises a 
 | `seamline.render` | Values to styled chunks with widths; `fit` memo |
 | `seamline.layout` | Shed and refill under a budget, centring (pure) |
 | `seamline.transition` | Boundary resolution and cells (pure) |
-| `seamline.hl` | Style-to-group and group-to-colour caches |
+| `seamline.hl` | Style-to-group and group-to-colour caches, the group pool and its collection |
 | `seamline.click` | Handler ids, the dispatcher, click context |
 | `seamline.segments` | Core segment factories |
+| `seamline.clock` | `now()` and timers, the only source of time for the scheduler, so tests can substitute a virtual clock |
 
 ## Testing and performance
 
-Tests use mini.test, run headless through `make test`: `layout` and `transition` on plain data, the draw path end to end by comparing `nvim_eval_statusline` output in headless windows, and each core segment against the editor state it reads.
-
-GitHub Actions runs the suite on every push and pull request, against the oldest supported Neovim (0.11), the latest stable release and nightly, together with formatting and type checks.
+Every behaviour this document describes is covered by hermetic tests, run locally and on GitHub Actions; `docs/testing.md` designs the harness, the test layers and the CI workflow.
 
 Performance has explicit budgets, for a line of 15 segments:
 
@@ -661,16 +694,26 @@ Performance has explicit budgets, for a line of 15 segments:
 | Slot splice | 10 µs |
 | Full draw from cached values: `fit`, layout, transitions, concatenation | 50 µs |
 
-`make bench` measures them headless and fails when one is exceeded.
-CI runs it as well, but against ten times the budgets: shared runners are too noisy to catch small regressions, so CI guards only against algorithmic ones, such as a layout that turned quadratic, and the real budgets are checked on a developer machine.
+`make bench` measures them on a developer machine and fails when a median exceeds its budget.
+It is not part of CI, whose shared runners are too noisy to measure microseconds; changes to the draw path report its numbers for review instead.
+
+## Documentation and releases
+
+User documentation is a help file, `:h seamline`, covering setup, the line and segment fields, the core segments and `seamline.invalidate`, and a README with a screenshot and a quick start.
+This document stays the source of truth for behaviour; the help file documents the public interface.
+
+Releases follow semantic versioning, tagged `vX.Y.Z`, so lazy.nvim users can pin `version = '*'`.
+`v0.1.0` is tagged once seamline replaces galaxyline in the author's configuration.
+Before `1.0`, a minor version may break compatibility; every breaking change is marked `!` in its Conventional Commit and listed in a changelog generated from the commit history.
 
 ## Implementation order
 
-1. Spec, cache and keys, render, layout, transitions, highlights and draw with synchronous, volatile and `on` segments; the test harness and CI.
+1. The test harness and CI; then spec, cache and keys, render, layout, transitions, highlights and draw with synchronous, volatile and `on` segments.
 2. Timers, debounce, throttle, async providers, retries and redraw coalescing.
 3. Slots, clicks and `override_local`.
 4. Core segments and benchmarks.
 5. Port the author's line onto them and replace galaxyline.
+6. The help file and README, then tag `v0.1.0`.
 
 ## Settled questions
 
