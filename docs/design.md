@@ -99,10 +99,10 @@ Layout never sheds a segment to keep `center` on the window's axis: hiding conte
 |---|---|
 | `when` | `fun(ctx): boolean` over the draw context; a line without one accepts every window, so it belongs last. |
 | `left`, `center`, `right` | Lists of line entries: segment names, or tables that override fields, see **Per-line overrides**. |
-| `fill` | Colour of the gaps: `#rrggbb`, or the name of a highlight group whose visible background is taken. |
+| `fill` | Colour of the gaps: `#rrggbb`, or the name of a highlight group whose visible background is taken; default `'StatusLine'`. |
 | `edges` | Whether the line's outer edges transition against `fill`; default `false`. |
-| `transitions` | Glyphs for the `left`, `right` and `same` boundaries, see **Transitions**. |
-| `centering` | `'window'` or `'gap'`, as above. |
+| `transitions` | Glyphs for the `left`, `right` and `same` boundaries, see **Transitions**; a table given here replaces the default whole, so it must set `left` and `right`, while `same` stays optional. |
+| `centering` | `'window'` (default) or `'gap'`, as above. |
 
 Every field except `when` and the groups defaults to the field of the same name in `setup`, so a configuration sets its look once and a special line overrides only what differs.
 `setup` additionally takes `segments`, `lines` and `override_local` (see **Draw**).
@@ -112,6 +112,7 @@ Every field except `when` and the groups defaults to the field of the same name 
 A line entry is a segment name or a table `{ name, hl = …, priority = …, shrink = …, transition = …, on_click = … }`, whose fields are merged over the segment's for that line only.
 Only fields that rendering, layout and clicks read can be overridden; the fields that define the value — `provider`, `scope`, `on`, `every`, `async` and the rest — belong to the segment, and setup rejects them in a line entry.
 Every line that names a segment therefore shares its cached value, so a segment drawn in three lines still runs its provider once per key.
+An entry that overrides `priority` without `shrink` keeps the segment's `shrink` if the segment sets one, and otherwise shrinks at the new `priority`, just as `shrink` defaults to `priority` on the segment; either way the line's `shrink` must not exceed its `priority`.
 
 The common uses are a muted look for inactive windows under `laststatus=2`, and a different importance in a special line:
 
@@ -141,7 +142,7 @@ lines = {
 | `scope` | `'global'`, `'tab'`, `'win'` or `'buf'` (default): what the value may depend on, and by default the key it is cached under. |
 | `key` | `fun(ctx)` returning a string or number, deriving the cache key from the scope context, see **Cache keys**. |
 | `on` | Events that invalidate the value: a name, a list, or entries `{ event, pattern = …, target = fun(args): key? }`; see **Scheduling** for the default targets. |
-| `every` | Milliseconds between timed invalidations, or `fun(value): ms?` evaluated after each stored value, see **Scheduling**. |
+| `every` | Milliseconds between timed invalidations, a positive integer, or `fun(value): ms?` evaluated after each stored value, see **Scheduling**. |
 | `debounce`, `throttle` | Milliseconds; rate limits on invalidation, see **Scheduling**. |
 | `priority` | Integer, default 50: the level at which the segment is hidden, see **Priorities**. |
 | `shrink` | Integer, default `priority`, at most `priority`: the level at which the segment gives up width above its minimum. |
@@ -200,6 +201,7 @@ A style without a background, in `hl` or in a chunk, inherits the line's `fill`.
 
 `hl` as a function receives the value and the scope context and is evaluated once whenever a value is stored, so a colour may depend on the data, such as the mode or an error count, without running on every draw; the draw memo compares cached backgrounds rather than calling functions.
 A per-line `hl` replaces only the base style, so chunks keep their own colours; `hl = { …, force = true }` is merged over every chunk instead, which is what dimming an inactive window needs.
+`force` is accepted only in a line entry's `hl`, the one place where a style meets chunks it did not choose.
 
 ### Fixed, variant and adaptive segments
 
@@ -293,6 +295,7 @@ Teardown removes, in order:
 
 It then sets `statusline` again and requests a redraw of every statusline, so the new configuration is on screen at once.
 A `setup` that fails validation changes nothing: the error is reported, and the previous configuration keeps running.
+Validation rejects unknown fields, so a misspelt field is never silently ignored, requires numeric fields to be non-negative integers, and reports every error it finds at once, each prefixed with the path of the field at fault, such as `segments.cwd.shrink: must not exceed priority (30)`.
 
 ### Draw
 
@@ -350,6 +353,8 @@ The default target depends on the event, not merely on `args.buf`, because Neovi
 - Cursor events (`CursorMoved`, `CursorMovedI`) target the current window for a `win`-scoped segment.
 - Every other event, and every event of a segment with a custom `key`, invalidates all of the segment's entries.
 
+Setup rejects an event name Neovim does not know, which `exists('##<event>')` decides; `User` patterns are free-form.
+
 `every` timers share one `vim.uv` timer per distinct interval.
 A function `every` is evaluated after each value its entry stores, and its result sets the entry's interval until the next store; `nil` stops the timer.
 That lets a segment tick only while its data says it is busy: an LSP progress segment returns 100 while progress messages exist and `nil` once they are gone.
@@ -359,6 +364,8 @@ Rate limits apply to invalidation, not to drawing, and keep their state per targ
 
 - `debounce = ms` applies an invalidation once no further one has arrived for `ms`.
 - `throttle = ms` applies the first invalidation immediately and collapses any others within `ms` into one applied when the period ends.
+
+A segment sets at most one of the two, since a debounced throttle has no single meaning.
 
 Per-key state is what keeps rate limiting from losing invalidations.
 Take a buffer-scoped `diagnostics` segment with `on = 'DiagnosticChanged'` and `debounce = 300`.
@@ -539,20 +546,20 @@ The line's edges have no transition unless the line sets `edges = true`, in whic
 A gap can shrink to zero cells when the line is exactly full; its two transitions are then drawn back to back with no fill between them.
 That is still coloured correctly, and it means no transition appears or disappears with the width, which layout would otherwise have to anticipate.
 
-A transition is a list of cells, each a glyph and an `ink` side:
+A transition is a list of cells, each a glyph and an `ink` side; these are the defaults:
 
 ```lua
 transitions = {
-    left  = { { '', ink = 'left' } },            -- powerline arrow pointing right
-    right = { { '', ink = 'right' } },
-    same  = { { '', ink = 'fg' } },              -- neighbours with equal backgrounds
+    left  = { { '\u{e0b0}', ink = 'left' } },    -- powerline arrow pointing right
+    right = { { '\u{e0b2}', ink = 'right' } },   -- powerline arrow pointing left
+    same  = { { '\u{e0b1}', ink = 'fg' } },      -- thin arrow, for neighbours with equal backgrounds
 }
 ```
 
 A cell is drawn with the inked side's background as its foreground and the other side's background as its background; `ink = 'fg'` uses the owner's foreground over the shared background.
 Multi-cell transitions express shapes such as a centred diagonal, `{ { '🮞', ink = 'right' }, { '🮜', ink = 'left' } }`.
 `same` applies when both backgrounds are equal; without it, such a boundary has no transition and no width.
-A segment's `transition` field overrides the line's choice at the boundary it owns.
+A segment's `transition` field, a list of cells like those above, overrides the line's choice at the boundary it owns.
 
 Since the owner is found among *visible* items only, a hidden segment never leaves a transition behind, and its neighbours meet directly.
 
