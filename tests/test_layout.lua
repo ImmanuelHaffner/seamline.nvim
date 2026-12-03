@@ -222,6 +222,51 @@ T['centring never sheds'] = function()
     eq(layout.place(l, 60, 'window'), { left_gap = 2, right_gap = 2 })
 end
 
+-- `mode` is orange; `git` is grey at its natural width and shows its icon on orange when narrow. The line sets
+-- no `same`, so the boundary between them is one cell where they differ and none where they match.
+local function width_dependent(wide_bg, narrow_bg)
+    local items = { fixed('mode', 'left', 8, 100), variants('git', 'left', { 12, 3 }, 20, 20) }
+    local bgs = { mode = { [8] = 'orange' }, git = { [12] = wide_bg, [3] = narrow_bg } }
+    local function boundary_width(a, b, wa, wb)
+        local lc = a.id and bgs[a.id][wa] or 'fill'
+        local rc = b.id and bgs[b.id][wb] or 'fill'
+        return (a == layout.EDGE or b == layout.EDGE or lc == rc) and 0 or 1
+    end
+    return items, boundary_width
+end
+
+T['a boundary is counted at the widths layout chooses'] = function()
+    -- Natural: 8 + 1 + 12 + 1 = 22. The icon matches mode, so its boundary vanishes: 8 + 3 + 1 = 12.
+    local items, bw = width_dependent('grey', 'orange')
+    local l = solve(items, 20, bw)
+    eq(l.widths, { mode = 8, git = 3 })
+    eq(l.total, 12)
+end
+
+T['a narrower form whose boundary grows is still counted exactly'] = function()
+    -- Natural: 8 + 0 + 12 + 1 = 21. The grey icon needs a transition: 8 + 1 + 3 + 1 = 13.
+    local items, bw = width_dependent('orange', 'grey')
+    local fits = solve(items, 13, bw)
+    eq({ fits.widths, fits.total }, { { mode = 8, git = 3 }, 13 })
+    -- One cell less, and the icon does not fit with its transition, so git goes.
+    local hidden = solve(items, 12, bw)
+    eq({ hidden.widths, hidden.total }, { { mode = 8, git = false }, 9 })
+end
+
+T['refill keeps a width whose boundaries would overflow'] = function()
+    -- Natural 14 in 13 cells: `a` sheds to 4 (total 7). Refill could grow it back to 10 by width alone, 13 cells,
+    -- but its boundary with `b` then turns two cells wide, 14, so it keeps 4.
+    local items = { variants('a', 'left', { 10, 4 }, 10, 100), fixed('b', 'left', 2, 100) }
+    local function boundary_width(a, b, wa)
+        if a.id == 'a' and b.id == 'b' then
+            return wa == 10 and 2 or 1
+        end
+        return 0
+    end
+    local l = solve(items, 13, boundary_width)
+    eq({ l.widths, l.total }, { { a = 4, b = 2 }, 7 })
+end
+
 ---Recounts a layout's total from its widths alone, independently of the solver.
 local function recount(line, widths)
     local seq = { layout.EDGE }
@@ -246,7 +291,9 @@ local function recount(line, widths)
     for k, el in ipairs(seq) do
         total = total + (el.id and widths[el.id] or 0)
         if k > 1 then
-            total = total + line.boundary_width(seq[k - 1], el)
+            local prev = seq[k - 1]
+            total = total
+                + line.boundary_width(prev, el, prev.id and widths[prev.id] or nil, el.id and widths[el.id] or nil)
         end
     end
     return total

@@ -505,6 +505,11 @@ Layout runs in two phases, starting with every visible segment at its natural wi
 The result depends only on the values, the budget and the line, so the draw memo applies.
 Lines have a few dozen segments at most, and `fit` results are memoised, so a layout costs microseconds and runs only when the memo misses.
 
+The total counts every boundary at the widths layout has chosen so far.
+A boundary's width can depend on them, because a segment's content at one width may show another background at its edge than at another, and the boundary then switches between transitions of different lengths, such as `left` and an absent `same`.
+Whenever a segment's width changes, layout therefore re-counts the two boundaries beside it, and a refill step that would overflow because of them is undone: a segment being grown keeps its previous width, and one being shown stays at its minimum, which was checked when it was shown.
+The total layout computes is thus always the width of the line as drawn.
+
 The line starts with `%<`, so that if a reserved width was underestimated, Neovim truncates rather than overflowing.
 
 ### Examples
@@ -543,9 +548,10 @@ Two variations show what the fields buy:
 Transitions are resolved after layout, from the final visible sequence, which is what makes them correct by construction.
 
 The sequence of a line is its visible segments with `fill` items standing in for the gaps between groups.
-Each boundary between two adjacent items gets one transition, *owned* by one side: in `left`, a segment owns the boundary after it; in `right`, the boundary before it; in `center`, both.
-The boundaries of `center` use the `right` style on its left and the `left` style on its right, mirroring the side groups, so every transition faces the gap it borders.
-The line's edges have no transition unless the line sets `edges = true`, in which case the outer edges transition against `fill`.
+Each boundary between two adjacent items gets one transition, *owned* by one side: in `left`, a segment owns the boundary after it; in `right`, the boundary before it.
+`center` mirrors the sides around its middle, so every transition faces the gap it borders: a boundary between a centre segment and a gap belongs to the segment, in the `right` style on the centre's left and the `left` style on its right, and a boundary between two centre segments belongs to the one nearer the middle, in the `right` style left of the middle and the `left` style right of it.
+The middle is that of the centre entries the line lists, whether or not they are visible, so a boundary's owner never depends on what layout hides elsewhere; a boundary with the middle between its two sides, which happens for an even count or when the middle segment is hidden, belongs to its left side, in the `left` style.
+The line's edges have no transition unless the line sets `edges = true`, in which case the outer edges transition against `fill`, owned by the segment at the edge and facing outwards: the left edge in the `right` style, the right edge in the `left` style.
 
 A gap can shrink to zero cells when the line is exactly full; its two transitions are then drawn back to back with no fill between them.
 That is still coloured correctly, and it means no transition appears or disappears with the width, which layout would otherwise have to anticipate.
@@ -560,10 +566,11 @@ transitions = {
 }
 ```
 
-A cell is drawn with the inked side's background as its foreground and the other side's background as its background; `ink = 'fg'` uses the owner's foreground over the shared background.
+A cell is drawn with the inked side's background as its foreground and the other side's background as its background; `ink = 'fg'` uses the owner's foreground over the other side's background, which for `same` is the shared one.
+The colours are those a segment visibly shows at the edge facing the boundary, from its first or last chunk as described in **Styles**, with `reverse` honoured.
 Multi-cell transitions express shapes such as a centred diagonal, `{ { '🮞', ink = 'right' }, { '🮜', ink = 'left' } }`.
 `same` applies when both backgrounds are equal; without it, such a boundary has no transition and no width.
-A segment's `transition` field, a list of cells like those above, overrides the line's choice at the boundary it owns.
+A segment's `transition` field, a list of cells like those above, replaces the line's `left` or `right` at the boundaries it owns whose backgrounds differ; where they are equal, the line's `same` still applies.
 
 Since the owner is found among *visible* items only, a hidden segment never leaves a transition behind, and its neighbours meet directly.
 

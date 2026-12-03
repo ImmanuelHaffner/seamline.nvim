@@ -453,25 +453,28 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 - **File**: `lua/seamline/transition.lua`
 - **Content / Logic**: implements [Transitions](design.md#transitions):
-  - `M.resolve(seq, line) -> seamline.Boundary[]` over visible items interleaved with fill items for the gaps.
-  - Ownership: in `left` the boundary after a segment, in `right` the one before, in `center` both; the centre uses the `right` style on its left and the `left` style on its right.
-  - A cell with `ink = 'left'|'right'` takes that side's background as `fg` and the other's as `bg`; `ink = 'fg'` uses the owner's foreground over the shared background; equal backgrounds use `same`, or no cells.
-  - The owner's `transition` overrides the line's choice; `edges = true` adds outer boundaries against `fill`; a zero-width gap puts its two boundaries back to back.
-  - Backgrounds at a segment's edges come from its first and last chunks, else from its base style, else from `fill` ([Styles](design.md#styles)).
-  - `M.width(a, b, line) -> integer` gives the cell count of the boundary between two items, for `layout.solve`'s `boundary_width`.
+  - `M.resolve(seq, line) -> seamline.Boundary[]` over the visible sequence from `M.sequence(left, center, right)`, which interleaves `layout.FILL` for the gaps; one boundary per position, edges included.
+  - Elements are `seamline.Side`s: group, the centre's `half` from `M.halves(n)`, the visible colours at both edges, and the segment's `transition`; `line` carries the transitions, `edges` and the resolved `fill`.
+  - Ownership: in `left` the boundary after a segment, in `right` the one before; in `center` the segment beside a gap, and between two centre segments the one nearer the line's middle centre entry, facing away from it; a boundary across the middle belongs to its left side.
+  - A cell with `ink = 'left'|'right'` takes that side's background as `fg` and the other's as `bg`; `ink = 'fg'` uses the owner's foreground over the other side's background; equal backgrounds use `same`, or no cells.
+  - The owner's `transition` replaces the line's `left` or `right` where backgrounds differ; `edges = true` adds outer boundaries against `fill`, facing outwards; a zero-width gap puts its two boundaries back to back.
+  - `M.edge_colors(rendered, base_style, fill, color, force)` gives the visible colours at a segment's edges: its first and last chunks, else its base style, else `fill` for the background, honouring `reverse` ([Styles](design.md#styles)); `color` is injected, as `hl.color` from M5.
+  - `M.width(a, b, line) -> integer` gives the cell count of the boundary between two elements.
+- **File**: `lua/seamline/layout.lua` — `boundary_width(a, b, wa, wb)` receives the widths chosen so far, re-counted beside every width change, and refill undoes a step whose boundaries would overflow ([Algorithm](design.md#algorithm)); compose answers it from the `Side` of each item's rendering at that width.
 
 ```lua
 ---@class seamline.Boundary
 ---@field after integer                 -- index in the sequence, 0 for the left edge
----@field cells { glyph: string, fg: string, bg: string }[]
+---@field owner? 'left'|'right'
+---@field cells { glyph: string, fg?: string, bg?: string, ink: 'left'|'right'|'fg' }[]
 ```
 
 #### M4.2 — Seamless check
 
 - **File**: `tests/helpers.lua`
 - **Content / Logic** ([Asserting on lines](testing.md#asserting-on-lines)):
-  - `H.cells(child, win)` evaluates a window's statusline with `nvim_eval_statusline{ winid = win, highlights = true }` and resolves each highlight to `{ text, fg, bg, bold, italic, … }`, one record per cell.
-  - `H.expect_seamless(cells, spans)` checks, for every transition span, that each cell's colours match the owner's and neighbour's edge backgrounds per its `ink`; `spans` come from `seamline.debug` from M6 (DD22), and from the test itself here.
+  - `H.cells(child, win)` evaluates a window's statusline with `nvim_eval_statusline{ winid = win, highlights = true }` and resolves each cell's stacked groups to `{ text, fg, bg, bold, italic, … }`, one record per display cell.
+  - `H.expect_seamless(cells, spans)` checks every transition cell against the drawn cells beside its span, per its `ink`; `spans` name the segment spans, each transition's start, owner, neighbours and inks, and the fill colour, and come from `seamline.debug` from M6 (DD22), and from the test itself here.
 
 ### Tests
 
