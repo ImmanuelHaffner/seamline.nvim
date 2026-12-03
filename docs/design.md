@@ -154,7 +154,7 @@ A segment with neither `on` nor `every` is **volatile**: its provider runs on ev
 Volatility is an escape hatch for data that changes without any event to announce it, and is rarely needed.
 The cursor position, the obvious candidate, is not volatile: it declares `scope = 'win'` and `on = { 'CursorMoved', 'CursorMovedI', 'ModeChanged' }`, which is what the core `cursor` segment does (see **Core segments**).
 
-A value of `nil` or `false` hides the segment, and so does content that is `nil`, `false`, `''` or an empty list of chunks.
+A value of `nil` or `false` hides the segment, and so does content that is `nil`, `false`, `''`, or a list whose chunks are all empty.
 Visibility is therefore part of the cached result, and there is no separate `condition` that would run on every draw.
 
 **Content** is what `render` and `fit` return:
@@ -162,8 +162,9 @@ Visibility is therefore part of the cached result, and there is no separate `con
 - A string: plain text.
   `%` is escaped, so text never needs `%%`.
 - A list of chunks, `{ text, fg = …, bold = … }`: styles merged over the segment's `hl`, so a chunk that sets only `fg` keeps the segment's background.
+  A plain string in the list is a chunk without a style of its own, and a single chunk is still wrapped in a list, which keeps a styled chunk from being mistaken for content with stray fields.
   A chunk `{ raw = '%S', width = 10 }` passes a statusline item through unescaped, and a chunk `{ text, click = 'name' }` is clickable through the segment's handler of that name.
-- `{ variants = { Content, … } }`, from `render` only: alternatives, longest first.
+- `{ variants = { Content, … } }`, from `render` only: alternatives, listed longest first; seamline orders them by width anyway, so a variant listed out of order cannot break monotonicity, and hidden variants are dropped.
 
 ### Styles
 
@@ -215,7 +216,8 @@ A segment responds to width in one of three ways:
 Internally all three are one mechanism.
 A segment's *natural* width is that of `fit(value, ctx, ∞)` and its *minimum* that of `fit(value, ctx, 0)`; a fixed segment has one width, and a variant segment's `fit` picks the longest variant that fits.
 `fit` must be pure, cheap, and monotone — a wider target never yields narrower content — because layout calls it on the draw path and relies on that ordering.
-Its results are memoised per entry and width, before the segment's `hl` is applied, so lines that override `hl` share them.
+An adaptive segment that renders at its natural width must render at every narrower one, returning its narrowest content rather than nothing; returning nothing there is an error, since hiding is what `priority` decides.
+`fit` results are memoised per entry and width, before the segment's `hl` is applied, so lines that override `hl` share them.
 
 ### Slots
 
