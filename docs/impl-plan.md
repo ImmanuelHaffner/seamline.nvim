@@ -207,9 +207,11 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 ### Definition of Done
 
 - [ ] `make test` passes locally on Linux and macOS and prints the total time.
-- [ ] CI is green on all three matrix entries and on `lint`.
-- [ ] `require'seamline'.setup{}` in a clean Neovim shows the default-looking statusline.
-- [ ] The consuming configuration still has `cond = false` and is untouched.
+  Linux locally; macOS only in CI, since no Mac is at hand.
+- [x] CI is green on all three matrix entries and on `lint`.
+- [x] `require'seamline'.setup{}` in a clean Neovim shows the default-looking statusline.
+  True when this milestone landed; since M6 a configuration without lines draws an empty statusline.
+- [x] The consuming configuration still has `cond = false` and is untouched.
 
 ---
 
@@ -297,9 +299,10 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] `spec.normalize` is pure and tested in-process.
-- [ ] Every rejection listed in [Segment specification](design.md#segment-specification), [Per-line overrides](design.md#per-line-overrides), [Priorities](design.md#priorities) and [Slots](design.md#slots) has a case.
-- [ ] Test sets declare `covers` for those sections.
+- [x] `spec.normalize` is pure and tested in-process.
+- [x] Every rejection listed in [Segment specification](design.md#segment-specification), [Per-line overrides](design.md#per-line-overrides), [Priorities](design.md#priorities) and [Slots](design.md#slots) has a case.
+  Variants alongside `width` cannot be seen before `render` runs, so that rejection is a render-time error, in M14.
+- [x] Test sets declare `covers` for those sections.
 
 ---
 
@@ -367,8 +370,8 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] `render` is pure apart from the cached raw measurement, and tested in-process.
-- [ ] Every content form of [Segment specification](design.md#segment-specification) has a case.
+- [x] `render` is pure apart from the cached raw measurement, and tested in-process.
+- [x] Every content form of [Segment specification](design.md#segment-specification) has a case.
 
 ---
 
@@ -437,9 +440,9 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] `layout` is pure and tested in-process; the five worked examples pass with the numbers in the design.
-- [ ] Property tests run 500 generated lines per seed, and a failure prints its seed.
-- [ ] `docs/design.md` [Algorithm](design.md#algorithm) states the largest-remainder rule (DD23).
+- [x] `layout` is pure and tested in-process; the five worked examples pass with the numbers in the design.
+- [x] Property tests run 500 generated lines per seed, and a failure prints its seed.
+- [x] `docs/design.md` [Algorithm](design.md#algorithm) states the largest-remainder rule (DD23).
 
 ---
 
@@ -494,8 +497,8 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] `transition` is pure and tested in-process; every rule of [Transitions](design.md#transitions) has a case.
-- [ ] `H.cells` and `H.expect_seamless` are tested on synthetic input.
+- [x] `transition` is pure and tested in-process; every rule of [Transitions](design.md#transitions) has a case.
+- [x] `H.cells` and `H.expect_seamless` are tested on synthetic input.
 
 ---
 
@@ -534,8 +537,8 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] `hl` tests run in fresh children, since they define highlight groups.
-- [ ] The number of defined names after any sequence in the tests is at most the live names plus 256.
+- [x] `hl` tests run in fresh children, since they define highlight groups.
+- [x] The number of defined names after any sequence in the tests is at most the live names plus 256.
 
 ---
 
@@ -623,8 +626,9 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] `require'seamline'.setup(<the design's example>)` draws a correct, seamless line in a clean Neovim.
-- [ ] Every draw-path test calls `H.expect_seamless`.
+- [x] `require'seamline'.setup(<the design's example>)` draws a correct, seamless line in a clean Neovim.
+  Its async `git` segment stays hidden until async providers exist, in M12.
+- [x] Every draw-path test calls `H.expect_seamless`.
 
 ---
 
@@ -651,8 +655,9 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] Every module with state has `reset()`, and teardown calls each.
+- [x] Every module with state has `reset()`, and teardown calls each.
 - [ ] Later milestones extend the "repeated setup" test with their own state (timers, runs, click ids).
+  Open by nature until M15: M8 extended it for its autocmds; timers, runs and click ids follow in M11, M12 and M15.
 
 ---
 
@@ -696,7 +701,9 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 ### Definition of Done
 
 - [ ] Every default target of [Scheduling](design.md#scheduling) has a case.
-- [ ] The fallback "recompute on every draw" is gone for segments with `on`.
+  All but the rule that every event of a segment with `key` invalidates all its entries, which needs `key` and is tested in M9.
+- [x] The fallback "recompute on every draw" is gone for segments with `on`.
+  A segment that also sets `every` is still recomputed on every draw until timers exist, in M11.
 
 ---
 
