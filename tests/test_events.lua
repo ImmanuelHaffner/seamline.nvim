@@ -282,7 +282,8 @@ T['repeated setup leaves one autocmd per trigger'] = function()
         setup(fields)
     end
     eq(child.lua(count), once)
-    eq(once, { BufEnter = 1, FocusGained = 1, User = 1, ColorScheme = 1, WinClosed = 1, BufWipeout = 1, TabClosed = 1 })
+    -- Two WinClosed: one drops the window's entries, one its memo.
+    eq(once, { BufEnter = 1, FocusGained = 1, User = 1, ColorScheme = 1, WinClosed = 2, BufWipeout = 1, TabClosed = 1 })
 end
 
 return T

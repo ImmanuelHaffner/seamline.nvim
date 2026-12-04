@@ -746,9 +746,9 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 - **File**: `lua/seamline/init.lua`
 - **Content / Logic** ([Draw](design.md#draw)):
-  - Per drawn statusline (window, or one under `laststatus=3`), stores the chosen line, `active`, budget, and `{ entry, version }` for every entry the line resolved to.
-  - A draw recomputes `when` and each segment's key; on a full match it returns the stored string.
-  - Lines with a volatile segment skip the memo; `ColorScheme` drops all memos; the memo's strings define the live set for `hl.collect`.
+  - Per drawn statusline (window, or one under `laststatus=3`), stores the chosen line, `active`, budget, and `{ entry, version }` for every entry the line resolved to, versions taken after the draw stored its values.
+  - `compose.resolve` finds the entries, running only `key`; a draw recomputes `when` and resolves, and on a full match returns the stored string and records the memo's spans for its window.
+  - Lines with a volatile segment, or one with `every` until M11, skip the memo, and so does a draw in which a segment failed; `ColorScheme` drops all memos; the memo's strings join the live set for `hl.collect`, and a hit schedules a due collection like any draw.
 
 ```lua
 ---@class seamline.Memo
@@ -773,7 +773,7 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] A memo hit runs no provider, `fit`, layout or transition code, verified by spies.
+- [x] A memo hit runs no provider, `fit`, layout or transition code, verified by spies.
 
 ---
 

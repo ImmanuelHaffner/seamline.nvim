@@ -216,6 +216,7 @@ A segment responds to width in one of three ways:
 
 Internally all three are one mechanism.
 A segment's *natural* width is that of `fit(value, ctx, ∞)` and its *minimum* that of `fit(value, ctx, 0)`; a fixed segment has one width, and a variant segment's `fit` picks the longest variant that fits.
+∞ is passed as the largest 32-bit integer rather than `math.huge`, so a `fit` may do integer arithmetic on its width and pass it to `string.sub`, which in LuaJIT treats `math.huge` as an empty range.
 `fit` must be pure, cheap, and monotone — a wider target never yields narrower content — because layout calls it on the draw path and relies on that ordering.
 An adaptive segment that renders at its natural width must render at every narrower one, returning its narrowest content rather than nothing; returning nothing there is an error, since hiding is what `priority` decides.
 `fit` results are memoised per entry and width, before the segment's `hl` is applied, so lines that override `hl` share them.
@@ -328,6 +329,7 @@ When every changed version belongs to a slot, the draw re-renders only those slo
 Those two conditions are checked rather than assumed because either one changes the transitions around the slot, while a change of width cannot happen by construction.
 A volatile slot takes part in the same way: its provider runs on every draw, and only its cells are re-rendered.
 A line containing volatile segments that are not slots skips the memo, and `ColorScheme` drops every memo, because the strings name highlight groups whose colours were resolved from the old scheme.
+A draw in which a segment failed is not memoised either, so the failing segment is tried again on the next draw rather than staying hidden until an event arrives.
 
 **Invariant:** the draw path never spawns processes, performs I/O, creates highlight groups outside the cache, or runs a provider whose value is fresh.
 Its only side effects are recording which entries it displays and, for an async entry it finds stale or empty and idle, scheduling a run with `vim.schedule`.

@@ -41,46 +41,58 @@ local function source(segment)
     return 'segment ' .. segment.name
 end
 
----Evaluates a segment's value for this draw and stores it if it is empty, stale or volatile; async providers do
----not run yet, so their entries show the placeholder.
----@return seamline.Entry? entry nil: the segment failed
+-- Whether every segment of the line being composed succeeded; a line with a failure is not memoised, so its
+-- failing segments are tried again on the next draw.
+local clean = true
+
+local function fail(segment, err)
+    clean = false
+    errors.report(source(segment), err)
+end
+
+---Finds a segment's entry for this draw, under its derived key or its scope key, without running anything else.
+---@return seamline.Entry? entry nil: the key failed
 ---@return table ctx
-local function evaluate(segment, d)
+local function lookup(segment, d)
     local ctx = context.scope_ctx(segment.scope, d)
-    local entry
     if segment.key then
         local ok, key = pcall(segment.key, ctx)
         if not ok or not ((type(key) == 'string' or type(key) == 'number') and key == key) then
-            errors.report(source(segment), ok and 'key must return a string or a number' or key)
+            fail(segment, ok and 'key must return a string or a number' or key)
             return nil, ctx
         end
-        entry = cache.get_keyed(segment.name, key)
-    else
-        entry = cache.get(segment.name, context.scope_key(segment.scope, d))
+        return cache.get_keyed(segment.name, key), ctx
     end
+    return cache.get(segment.name, context.scope_key(segment.scope, d)), ctx
+end
+
+---Computes and stores an entry's value if it is empty, stale or volatile; async providers do not run yet, so
+---their entries show the placeholder.
+---@return seamline.Entry? entry nil: the segment failed
+local function evaluate(segment, entry, ctx)
     if segment.async then
-        return entry, ctx
+        return entry
     end
     -- Timed refresh does not exist yet, so a segment with `every` is recomputed on every draw, like a volatile one.
     if entry.has_value and not entry.stale and not segment.volatile and segment.every == nil then
-        return entry, ctx
+        return entry
     end
     local ok, value = pcall(segment.provider, ctx)
     if not ok then
-        errors.report(source(segment), value)
-        return nil, ctx
+        fail(segment, value)
+        return nil
     end
     local style = segment.hl
     if type(style) == 'function' then
         local ok_hl, result = pcall(style, value, ctx)
         if not ok_hl or (result ~= nil and type(result) ~= 'table') then
-            errors.report(source(segment), ok_hl and 'hl must return a style table' or result)
-            return nil, ctx
+            fail(segment, ok_hl and 'hl must return a style table' or result)
+            return nil
         end
         style = result
     end
     cache.store(entry, value, style)
-    return entry, ctx
+    return entry
 end
 
 ---@return seamline.Fitter? nil: the segment failed
@@ -103,7 +115,7 @@ local function fitter_of(segment, entry, ctx)
         ok, fitter = pcall(render.fitter, segment, entry.value, ctx)
     end
     if not ok then
-        errors.report(source(segment), fitter)
+        fail(segment, fitter)
         return nil
     end
     entry.fitter = fitter
@@ -116,7 +128,7 @@ end
 local function rendered_at(item, width)
     local ok, rendered = pcall(item.fitter.fit, width)
     if not ok or not rendered then
-        errors.report(source(item.segment), ok and 'fit returned no content' or rendered)
+        fail(item.segment, ok and 'fit returned no content' or rendered)
         item.failed = true
         error(FIT_FAILED, 0)
     end
@@ -136,7 +148,7 @@ local function styles_of(segment, entry, line_entry, ctx)
     if type(over) == 'function' then
         local ok, result = pcall(over, entry.value, ctx)
         if not ok or (result ~= nil and type(result) ~= 'table') then
-            errors.report(source(segment), ok and 'a line entry hl must return a style table' or result)
+            fail(segment, ok and 'a line entry hl must return a style table' or result)
             return nil
         end
         over = result
@@ -150,13 +162,44 @@ local function styles_of(segment, entry, line_entry, ctx)
     return merge({}, over)
 end
 
----Composes the statusline string of `line` for the window `d` describes.
+---The entries a line resolves to in one draw, in line order across its groups.
+---@class seamline.Resolved
+---@field entries (seamline.Entry|false)[] false: the segment's key failed
+---@field ctxs table[] the scope context of each
+---@field memoable boolean no segment is volatile or recomputed on every draw, and every key succeeded
+
+---Resolves each segment of `line` to its entry for the window `d` describes; runs only `key` functions.
 ---@param line seamline.Line
 ---@param d seamline.DrawCtx
 ---@param segments table<string, seamline.Segment>
+---@return seamline.Resolved
+function M.resolve(line, d, segments)
+    clean = true
+    local entries, ctxs, memoable, n = {}, {}, true, 0
+    for _, group in ipairs(GROUPS) do
+        for _, line_entry in ipairs(line[group]) do
+            n = n + 1
+            local segment = segments[line_entry.name]
+            local entry, ctx = lookup(segment, d)
+            entries[n], ctxs[n] = entry or false, ctx
+            if segment.volatile or segment.every ~= nil then
+                memoable = false
+            end
+        end
+    end
+    return { entries = entries, ctxs = ctxs, memoable = memoable and clean }
+end
+
+---Composes the statusline string of `line` for the window `d` describes, from the entries `resolved` found.
+---@param line seamline.Line
+---@param d seamline.DrawCtx
+---@param segments table<string, seamline.Segment>
+---@param resolved? seamline.Resolved default: resolved now
 ---@return string
 ---@return seamline.Spans
-function M.line(line, d, segments)
+---@return boolean clean every segment succeeded, so the string may be memoised
+function M.line(line, d, segments, resolved)
+    resolved = resolved or M.resolve(line, d, segments)
     local fill = line.fill
     local fill_color = hl.color(fill, 'bg')
     -- A style without its own colours is drawn in the fill's, or in StatusLine's foreground over a literal fill.
@@ -176,10 +219,16 @@ function M.line(line, d, segments)
 
     local halves = transition.halves(#line.center)
     local items = {}
+    local n = 0
     for _, group in ipairs(GROUPS) do
         for k, line_entry in ipairs(line[group]) do
+            n = n + 1
             local segment = segments[line_entry.name]
-            local entry, ctx = evaluate(segment, d)
+            local ctx = resolved.ctxs[n]
+            local entry = resolved.entries[n] or nil
+            if entry then
+                entry = evaluate(segment, entry, ctx)
+            end
             local fitter = entry and fitter_of(segment, entry, ctx)
             local natural, minimum = fitter and fitter.natural, fitter and fitter.minimum
             local base, force
@@ -325,7 +374,7 @@ function M.line(line, d, segments)
     end
     emit_boundary(#seq)
 
-    return table.concat(parts), spans
+    return table.concat(parts), spans, clean
 end
 
 return M

@@ -41,6 +41,10 @@ end
 
 local NO_STYLE = {}
 
+---The width `fit` is asked for to find a segment's natural width: the largest 32-bit integer, so a `fit` may do
+---integer arithmetic on it, where `math.huge` would make `string.sub` return nothing in LuaJIT.
+M.UNLIMITED = 2147483647
+
 -- Widths of raw chunks that declare none, measured once per string; cleared when it grows past the bound,
 -- since raw strings built from data could otherwise accumulate without limit.
 local RAW_CACHE_LIMIT = 1024
@@ -221,7 +225,7 @@ function M.fitter(segment, value, ctx)
             end
             return rendered or nil
         end
-        local natural = fit(math.huge)
+        local natural = fit(M.UNLIMITED)
         if not natural then
             return { fit = hidden }
         end

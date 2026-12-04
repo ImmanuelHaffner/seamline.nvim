@@ -209,8 +209,21 @@ end
 T['natural and minimum widths'] = function()
     local fitter = render.fitter(adaptive(30, 8), nil, {})
     eq({ fitter.natural.width, fitter.minimum.width }, { 30, 8 })
-    eq(fitter.natural, fitter.fit(math.huge))
+    eq(fitter.natural, fitter.fit(render.UNLIMITED))
     eq(fitter.minimum, fitter.fit(0))
+end
+
+T['the natural width is asked for as an integer'] = function()
+    local fitter = render.fitter(
+        segment {
+            fit = function(value, _, width)
+                return value:sub(1, width - 2)
+            end,
+        },
+        'abcdef',
+        {}
+    )
+    eq(fitter.natural.width, 6)
 end
 
 T['an adaptive segment hidden at full width is hidden'] = function()
