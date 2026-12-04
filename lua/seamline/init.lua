@@ -8,6 +8,7 @@ local debug = require 'seamline.debug'
 local errors = require 'seamline.errors'
 local hl = require 'seamline.hl'
 local render = require 'seamline.render'
+local scheduler = require 'seamline.scheduler'
 local spec = require 'seamline.spec'
 
 local M = {}
@@ -41,10 +42,11 @@ local function collect()
 end
 
 ---Removes everything the previous `setup` created: its autocmds, its cached values and stored strings, its
----errors and debug spans, and every highlight group it defined.
+---errors and debug spans, pending redraws, and every highlight group it defined.
 function M._teardown()
     epoch = epoch + 1
     pcall(vim.api.nvim_del_augroup_by_name, 'Seamline')
+    scheduler.reset()
     cache.reset()
     render.reset()
     debug.reset()
@@ -73,8 +75,23 @@ function M.setup(opts)
             vim.cmd 'redrawstatus!'
         end,
     })
+    scheduler.setup(config, group)
     vim.o.statusline = "%!v:lua.require'seamline'.draw()"
     vim.cmd 'redrawstatus!'
+end
+
+---Marks the cached value of segment `name` stale, so it is computed again: the entry under `key`, such as a buffer
+---number for a buffer-scoped segment, or every entry of the segment without one.
+---@param name string
+---@param key? any
+function M.invalidate(name, key)
+    if not config then
+        return
+    end
+    if not config.segments[name] then
+        error(("seamline.invalidate: unknown segment '%s'"):format(tostring(name)), 2)
+    end
+    scheduler.invalidate(name, key)
 end
 
 ---Builds the statusline of the window Neovim is drawing; the `statusline` expression calls it.

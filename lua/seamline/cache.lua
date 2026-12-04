@@ -42,11 +42,32 @@ function M.store(entry, value, style)
     entry.version = entry.version + 1
 end
 
----Marks a synchronous entry stale; its next draw recomputes it, so its version changes now.
+---Marks an entry stale. A synchronous entry's version changes now, since its next draw recomputes it; an async
+---entry keeps drawing its value until a run stores a new one, so its version stays.
 ---@param entry seamline.Entry
-function M.mark_stale(entry)
+---@param async? boolean
+function M.mark_stale(entry, async)
     entry.stale = true
-    entry.version = entry.version + 1
+    if not async then
+        entry.version = entry.version + 1
+    end
+end
+
+---The entries of `segment` by key; the table is the cache's own, so do not modify it.
+---@param segment string
+---@return table<any, seamline.Entry>
+function M.entries(segment)
+    return entries[segment] or {}
+end
+
+---Drops the entry of `segment` under `key`, if any.
+---@param segment string
+---@param key any
+function M.drop(segment, key)
+    local by_key = entries[segment]
+    if by_key then
+        by_key[key] = nil
+    end
 end
 
 ---Drops every entry.

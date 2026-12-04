@@ -51,6 +51,10 @@ local function evaluate(segment, d)
     if segment.async then
         return entry, ctx
     end
+    -- Timed refresh does not exist yet, so a segment with `every` is recomputed on every draw, like a volatile one.
+    if entry.has_value and not entry.stale and not segment.volatile and segment.every == nil then
+        return entry, ctx
+    end
     local ok, value = pcall(segment.provider, ctx)
     if not ok then
         errors.report(source(segment), value)

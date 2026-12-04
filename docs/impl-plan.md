@@ -667,17 +667,18 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 - **File**: `lua/seamline/scheduler.lua`
 - **Content / Logic** ([Scheduling](design.md#scheduling)):
   - Creates one autocmd per trigger in the `Seamline` augroup.
-  - Default targets: buffer events (`BufEnter`, `BufWritePost`, `TextChanged`, `TextChangedI`, `InsertLeave`, `DiagnosticChanged`, `LspAttach`, `LspDetach`, `BufModifiedSet`, `FileType`) target `args.buf` for `buf` scope; `CursorMoved`, `CursorMovedI` target the current window for `win` scope; every other event invalidates all entries.
-  - A trigger's `target(args)` overrides the default; returning `nil` means all.
-  - `M.invalidate(name, key?)`, exposed as `require'seamline'.invalidate`.
-- **File**: `lua/seamline/compose.lua` — a segment is recomputed on draw only if volatile or its entry is stale; `cache.mark_stale` bumps a synchronous entry's version.
+  - Default targets, as listed in [Scheduling](design.md#scheduling): buffer events target `args.buf` for `buf` scope; `CursorMoved`, `CursorMovedI` target the current window for `win` scope and the current buffer for `buf` scope; every other event, and every event of a segment with `key`, invalidates all entries.
+  - A trigger's `target(args)` overrides the default; returning `nil` means all, and raising is reported and means all.
+  - `M.invalidate(name, key?)`, exposed as `require'seamline'.invalidate`, which raises for an unknown segment; marking an entry already stale changes nothing.
+- **File**: `lua/seamline/compose.lua` — a segment is recomputed on draw only if volatile, empty or stale; `cache.mark_stale(entry, async)` bumps a synchronous entry's version only.
+  Until timers exist, a segment with `every` is recomputed on every draw, like a volatile one.
 
 #### M8.2 — Redraws and cleanup
 
 - **File**: `lua/seamline/scheduler.lua`
 - **Content / Logic**:
-  - `M.request_redraw(scope)` coalesces requests within one event-loop tick via `vim.schedule` into one `redrawstatus`, or `redrawstatus!` when a non-`win` entry changed and `laststatus` is not 3.
-  - `WinClosed`, `BufWipeout` and `TabClosed` drop the entries keyed by that ID.
+  - `M.request_redraw(all)` coalesces requests within one event-loop tick via `vim.schedule` into one `redrawstatus`, or `redrawstatus!` when any request concerned an entry other than a `win` entry of the current window and `laststatus` is not 3.
+  - `WinClosed`, `BufWipeout` and `TabClosed` drop the entries keyed by that ID; `cache.entries(name)` and `cache.drop(name, key)` serve them.
 
 ### Tests
 

@@ -352,9 +352,12 @@ Entries under a custom `key` belong to no window or buffer, so each segment keep
 An `on` event marks entries of the segment stale: by default the entries its event concerns, or those named by the event's `target = fun(args)`, which maps the autocmd arguments to one key, or to `nil` for all.
 The default target depends on the event, not merely on `args.buf`, because Neovim sets `args.buf` to the current buffer for events that concern no buffer, such as `FocusGained`, `ModeChanged`, `User` and `VimResized`; targeting it would refresh one buffer's value after an event that affects all of them.
 
-- Buffer events (`BufEnter`, `BufWritePost`, `TextChanged`, `TextChangedI`, `InsertLeave`, `DiagnosticChanged`, `LspAttach`, `LspDetach`, and the like) target `args.buf` for a `buf`-scoped segment.
-- Cursor events (`CursorMoved`, `CursorMovedI`) target the current window for a `win`-scoped segment.
+- Buffer events target `args.buf` for a `buf`-scoped segment: `BufAdd`, `BufDelete`, `BufEnter`, `BufFilePost`, `BufLeave`, `BufModifiedSet`, `BufNewFile`, `BufReadPost`, `BufWinEnter`, `BufWinLeave`, `BufWritePost`, `FileChangedShellPost`, `FileType`, `InsertEnter`, `InsertLeave`, `TextChanged`, `TextChangedI`, `TextChangedP`, `DiagnosticChanged`, `LspAttach` and `LspDetach`.
+- Cursor events (`CursorMoved`, `CursorMovedI`) target the current window for a `win`-scoped segment, and the current buffer for a `buf`-scoped one, since the cursor that moved is in that window and buffer.
 - Every other event, and every event of a segment with a custom `key`, invalidates all of the segment's entries.
+
+A target that raises an error is reported like a provider error, and the event invalidates all of the segment's entries.
+Marking an entry that is already stale changes nothing.
 
 Setup rejects an event name Neovim does not know, which `exists('##<event>')` decides; `User` patterns are free-form.
 
@@ -378,8 +381,8 @@ With one timer per key, B is refreshed 300 ms after its update, however busy A i
 
 Invalidating a synchronous value requests a redraw, which computes the new value.
 Invalidating an async value requests none; the run it may start requests one when it stores its result.
-Requests within one event-loop tick coalesce into one `redrawstatus` (`redrawstatus!` when a non-`win` entry changed and windows have their own statuslines).
-`seamline.invalidate(name, key?)` exposes the same path to other plugins and to `User` autocmds.
+Requests within one event-loop tick coalesce into one `redrawstatus`, or `redrawstatus!` when an invalidated entry may be displayed in a window other than the current one, that is, any entry but a `win` entry of the current window, and windows have their own statuslines.
+`seamline.invalidate(name, key?)` exposes the same path to other plugins and to `User` autocmds; `key` is the entry's key, such as a buffer number for a `buf`-scoped segment, and without it every entry of the segment is invalidated.
 
 ### Async providers
 
