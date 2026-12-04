@@ -11,8 +11,14 @@ local M = {}
 ---@field version integer bumped whenever what the entry draws may change
 ---@field style? table the segment's base style, its `hl` evaluated when the value was stored
 ---@field fitter? seamline.Fitter built from the stored value, cleared on store
+---@field displayed? integer when a keyed entry was last displayed, for eviction
+
+---Entries under a custom `key` belong to no window or buffer, so each segment keeps at most this many.
+M.KEYED_LIMIT = 64
 
 local entries = {} ---@type table<string, table<any, seamline.Entry>>
+local keyed_counts = {} ---@type table<string, integer>
+local display_clock = 0
 
 ---The entry of `segment` under `key`, created empty on first use.
 ---@param segment string
@@ -28,6 +34,34 @@ function M.get(segment, key)
     if not entry then
         entry = { segment = segment, key = key, has_value = false, stale = true, version = 0 }
         by_key[key] = entry
+    end
+    return entry
+end
+
+---The entry of a keyed segment under the key derived for this draw, marked as just displayed. A new key beyond
+---`M.KEYED_LIMIT` evicts the entry displayed least recently.
+---@param segment string
+---@param key string|number
+---@return seamline.Entry
+function M.get_keyed(segment, key)
+    local by_key = entries[segment]
+    local is_new = not (by_key and by_key[key])
+    local entry = M.get(segment, key)
+    display_clock = display_clock + 1
+    entry.displayed = display_clock
+    if is_new then
+        local count = (keyed_counts[segment] or 0) + 1
+        if count > M.KEYED_LIMIT then
+            local oldest
+            for _, e in pairs(entries[segment]) do
+                if not oldest or e.displayed < oldest.displayed then
+                    oldest = e
+                end
+            end
+            entries[segment][oldest.key] = nil
+            count = count - 1
+        end
+        keyed_counts[segment] = count
     end
     return entry
 end
@@ -72,7 +106,7 @@ end
 
 ---Drops every entry.
 function M.reset()
-    entries = {}
+    entries, keyed_counts = {}, {}
 end
 
 return M

@@ -700,8 +700,8 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] Every default target of [Scheduling](design.md#scheduling) has a case.
-  All but the rule that every event of a segment with `key` invalidates all its entries, which needs `key` and is tested in M9.
+- [x] Every default target of [Scheduling](design.md#scheduling) has a case.
+  The rule for segments with `key` is tested with keys, in M9.
 - [x] The fallback "recompute on every draw" is gone for segments with `on`.
   A segment that also sets `every` is still recomputed on every draw until timers exist, in M11.
 
@@ -717,7 +717,7 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 - **File**: `lua/seamline/cache.lua`, `lua/seamline/compose.lua`
 - **Content / Logic** ([Cache keys](design.md#cache-keys)):
-  - On draw, a segment with `key` computes `key(scope_ctx)` under `pcall` (an error hides the segment and is reported like a provider error) and looks the entry up under it.
+  - On draw, a segment with `key` computes `key(scope_ctx)` under `pcall` (an error, or a result that is not a string or a number, hides the segment and is reported like a provider error) and looks the entry up under it with `cache.get_keyed`.
   - Keyed entries live in a per-segment LRU of 64, ordered by last display; eviction drops the least recently displayed.
   - Every event of a segment with `key` invalidates all its entries; `WinClosed` and the other cleanup events do not drop keyed entries.
 
@@ -731,7 +731,8 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] The `git` example of [Concepts](design.md#concepts), with a stub provider, runs once per directory.
+- [x] The `git` example of [Concepts](design.md#concepts), with a stub provider, runs once per directory.
+  The stub is synchronous, since async providers arrive in M12.
 
 ---
 

@@ -654,7 +654,8 @@ Teardown in `setup` clears every name the pool has handed out and resets it.
 
 ## Errors
 
-Providers, `render`, `fit`, `hl` functions, `when` predicates and click handlers run under `pcall`.
+Providers, `key` functions, `render`, `fit`, `hl` functions, `when` predicates and click handlers run under `pcall`.
+A `key` that returns anything but a string or a number fails like one that raises.
 A failing synchronous segment is hidden; a failing async one keeps its last value and is retried, as described above; a failing `when` rejects its line.
 Each error is stored, and `:checkhealth seamline` lists the stored errors.
 `vim.notify` reports a segment, or a line's `when`, once per session: a synchronous one on its first error, an async one when it gives up, so failures that a retry recovers from stay silent.

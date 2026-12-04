@@ -41,13 +41,23 @@ local function source(segment)
     return 'segment ' .. segment.name
 end
 
----Evaluates a segment's value for this draw and stores it. Every synchronous provider runs on every draw for
----now; async providers do not run yet, so their entries show the placeholder.
+---Evaluates a segment's value for this draw and stores it if it is empty, stale or volatile; async providers do
+---not run yet, so their entries show the placeholder.
 ---@return seamline.Entry? entry nil: the segment failed
 ---@return table ctx
 local function evaluate(segment, d)
     local ctx = context.scope_ctx(segment.scope, d)
-    local entry = cache.get(segment.name, context.scope_key(segment.scope, d))
+    local entry
+    if segment.key then
+        local ok, key = pcall(segment.key, ctx)
+        if not ok or not ((type(key) == 'string' or type(key) == 'number') and key == key) then
+            errors.report(source(segment), ok and 'key must return a string or a number' or key)
+            return nil, ctx
+        end
+        entry = cache.get_keyed(segment.name, key)
+    else
+        entry = cache.get(segment.name, context.scope_key(segment.scope, d))
+    end
     if segment.async then
         return entry, ctx
     end
