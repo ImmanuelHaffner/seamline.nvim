@@ -584,15 +584,18 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 #### M6.3 — Composition
 
 - **File**: `lua/seamline/compose.lua`
-- **Content / Logic**: `M.line(line, draw_ctx) -> string, spans`:
-  - For each entry, gets the cache entry; in this milestone every provider runs on every draw (the fallback until M8), its result stored, `hl(value, ctx)` evaluated on store.
-  - Builds fitters, layout items and the visible sequence; calls `layout.solve` with `transition.width`, `transition.resolve`, `layout.place`; serialises segments with `render.serialize` and `hl.group`, boundaries as cells, gaps as `fill`; prefixes `%<`.
+- **Content / Logic**: `M.line(line, draw_ctx, segments) -> string, seamline.Spans`:
+  - For each entry, gets the cache entry; in this milestone every synchronous provider runs on every draw (the fallback until M8), its result stored, `hl(value, ctx)` evaluated on store; async entries stay empty and show their `placeholder` until M12.
+  - Builds fitters, layout items and the visible sequence; calls `layout.solve` with a `boundary_width` answering `transition.width` from each item's edge colours at the width asked, then `transition.resolve` and `layout.place`; serialises segments with `render.serialize` and `hl.group`, boundaries as cells, gaps as `fill`; prefixes `%<`.
+  - Every group gets both colours and `nocombine`: a style without `bg` takes `fill`, without `fg` the fill group's foreground ([Styles](design.md#styles)).
+  - A `fit` that raises during layout hides its segment, and the line is laid out again without it.
   - Applies overrides: `priority`, `shrink`, `transition` replace; `hl` replaces the base style, or with `force = true` merges over every chunk ([Styles](design.md#styles)).
 - **File**: `lua/seamline/init.lua`
 - **Content / Logic**: `draw()` picks the first line whose `when(draw_ctx)` returns true, a raising `when` counting as false ([Draw](design.md#draw)); with no line, returns `''`.
   `setup` creates the `Seamline` augroup with the `ColorScheme` autocmd calling `hl.on_colorscheme` and requesting `redrawstatus!`.
+  The latest string per window is the live set for `hl.collect`, scheduled with `vim.schedule` when `hl.over_limit()`.
 - **File**: `lua/seamline/debug.lua`
-- **Content / Logic**: `M.last(win) -> { segments = { {name, start, width} }, transitions = { {start, cells} } }` from the latest draw of that statusline (DD22); used by `H.expect_seamless`, which every draw-path test now calls.
+- **Content / Logic**: `M.last(win) -> seamline.Spans`: the fill colour, budget and total, segment spans `{ name, start, width }`, and transition spans `{ start, owner, left, right, inks }` from the latest draw of that statusline (DD22); `H.line(child, win)` reads it, runs `H.expect_seamless`, and is how every draw-path test draws.
 
 #### M6.4 — Errors
 

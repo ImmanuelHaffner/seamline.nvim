@@ -198,7 +198,8 @@ The provider returns data and never styling: its value is shared by every line t
 
 Chunks may set any field, background included.
 Transitions read the background at the segment's edges — that of its first chunk at its left boundary, and of its last at its right — so a segment whose chunks change background still meets its neighbours seamlessly.
-A style without a background, in `hl` or in a chunk, inherits the line's `fill`.
+A style without a background, in `hl` or in a chunk, inherits the line's `fill`, and one without a foreground takes the foreground of the `fill` group, or of `StatusLine` when `fill` is a literal colour.
+Every group seamline draws thus sets both colours and `nocombine`, so the window's own `StatusLine` or `StatusLineNC` never shows through a segment, a transition or a gap: what the configuration says is what every window draws, and an inactive window looks different only through a line chosen for it.
 
 `hl` as a function receives the value and the scope context and is evaluated once whenever a value is stored, so a colour may depend on the data, such as the mode or an error count, without running on every draw; the draw memo compares cached backgrounds rather than calling functions.
 A per-line `hl` replaces only the base style, so chunks keep their own colours; `hl = { …, force = true }` is merged over every chunk instead, which is what dimming an inactive window needs.
@@ -304,7 +305,7 @@ Validation rejects unknown fields, so a misspelt field is never silently ignored
 `setup` sets `statusline` to `%!v:lua.require'seamline'.draw()`.
 For each window, `draw` builds the draw context from `g:statusline_winid`, with the width budget `columns` under `laststatus=3` and the window width otherwise, then:
 
-1. Picks the first line whose `when` accepts the context; a `when` that raises an error counts as `false`, so the next line is tried.
+1. Picks the first line whose `when` accepts the context; a `when` that raises an error counts as `false`, so the next line is tried, and when no line accepts, the statusline is empty.
    Predicates must be cheap and side-effect free.
 2. Looks up each segment's entry under its key — the scope key derived from the draw context, or `key` of the scope context — and records the entry as displayed (see **Async providers**).
    A fresh value is used as is.

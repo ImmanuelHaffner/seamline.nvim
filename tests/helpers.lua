@@ -54,7 +54,8 @@ end, function(str, sub)
 end)
 
 -- Runs in the child: evaluates a window's statusline and resolves every cell's visible colours and attributes,
--- merging the stacked highlight groups Neovim reports for each section and honouring `reverse`.
+-- merging the stacked highlight groups Neovim reports for each section as it draws them: a group with `nocombine`
+-- drops the attributes below it but keeps the colours it does not set, and `reverse` swaps the colours.
 local CELLS = [[
     local win = ... or vim.api.nvim_get_current_win()
     local stl = vim.api.nvim_get_option_value('statusline', { win = win })
@@ -70,7 +71,11 @@ local CELLS = [[
     for i, h in ipairs(r.highlights) do
         local merged = {}
         for _, name in ipairs(h.groups or { h.group }) do
-            for k, v in pairs(vim.api.nvim_get_hl(0, { name = name, link = false })) do
+            local def = vim.api.nvim_get_hl(0, { name = name, link = false })
+            if def.nocombine then
+                merged = { fg = merged.fg, bg = merged.bg, sp = merged.sp }
+            end
+            for k, v in pairs(def) do
                 merged[k] = v
             end
         end
@@ -108,6 +113,50 @@ local CELLS = [[
 ---@return { text: string, fg?: string, bg?: string, group: string, bold?: boolean, italic?: boolean }[]
 function H.cells(child, win)
     return child.lua(CELLS, { win })
+end
+
+---Runs every callback the child has scheduled so far, such as deferred notifications.
+function H.flush(child)
+    child.lua [[
+        local done = false
+        vim.schedule(function() done = true end)
+        vim.wait(1000, function() return done end)
+    ]]
+end
+
+---@class seamline.test.Line
+---@field cells table[] from `H.cells`
+---@field spans? seamline.Spans from `seamline.debug`; nil when the window drew no line
+---@field text string
+---@field names string[] the visible segments, in line order
+---@field texts table<string, string> each visible segment's text
+
+---Draws window `win`'s statusline in `child`, checks that it is seamless, and returns what it shows.
+---@param win? integer default the child's current window
+---@return seamline.test.Line
+function H.line(child, win)
+    win = win or child.api.nvim_get_current_win()
+    local cells = H.cells(child, win)
+    local spans = child.lua('return require("seamline.debug").last(...)', { win })
+    if spans == vim.NIL then
+        spans = nil
+    end
+    local function text(from, to)
+        local parts = {}
+        for i = from, to do
+            parts[#parts + 1] = cells[i].text
+        end
+        return table.concat(parts)
+    end
+    local line = { cells = cells, spans = spans, text = text(1, #cells), names = {}, texts = {} }
+    if spans then
+        H.expect_seamless(cells, spans)
+        for _, s in ipairs(spans.segments) do
+            line.names[#line.names + 1] = s.name
+            line.texts[s.name] = text(s.start + 1, s.start + s.width)
+        end
+    end
+    return line
 end
 
 ---@class seamline.test.Spans spans of a drawn line; columns are 0-based
