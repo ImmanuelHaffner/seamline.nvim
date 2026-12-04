@@ -11,7 +11,7 @@ end
 T['a configuration without lines draws nothing'] = function()
     child.cmd 'edit foo.txt'
     child.lua [[require'seamline'.setup {}]]
-    MiniTest.expect.equality(child.lua_get 'vim.api.nvim_eval_statusline(vim.o.statusline, {}).str', '')
+    MiniTest.expect.equality(H.line(child).text, '')
 end
 
 ---Records the child's notifications in `_G.notes`.
@@ -22,8 +22,9 @@ local function capture_notify()
     ]]
 end
 
+---The text of the current window's statusline, checked for seamlessness.
 local function drawn_line()
-    return child.lua_get [[vim.api.nvim_eval_statusline(vim.o.statusline, {}).str]]
+    return H.line(child).text
 end
 
 T['an invalid setup keeps the previous line'] = function()

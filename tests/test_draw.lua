@@ -129,20 +129,20 @@ T['providers see exactly their scope context'] = MiniTest.new_set {
     },
 }
 T['providers see exactly their scope context']['scope'] = function(scope, keys)
-    local seen = setup(
+    setup(
         [[
         local scope = ...
-        local seen
+        vim.cmd 'edit some.txt'
+        _G.seen = nil
         setup {
-            segments = { x = { scope = scope, provider = function(ctx) seen = ctx return 'x' end } },
+            segments = { x = { scope = scope, provider = function(ctx) _G.seen = ctx return 'x' end } },
             lines = { { left = { 'x' } } },
         }
-        vim.cmd 'edit some.txt'
-        vim.api.nvim_eval_statusline(vim.o.statusline, {})
-        return seen
     ]],
         scope
     )
+    eq(H.line(child).names, { 'x' })
+    local seen = child.lua_get '_G.seen'
     local got = vim.tbl_keys(seen)
     table.sort(got)
     eq(got, keys)
