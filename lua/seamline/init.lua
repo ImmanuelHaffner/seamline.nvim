@@ -1,11 +1,13 @@
 ---Configuration passed to `setup`; `seamline.spec` documents and validates its fields.
 ---@alias seamline.Opts table<string, any>
 
+local cache = require 'seamline.cache'
 local compose = require 'seamline.compose'
 local context = require 'seamline.context'
 local debug = require 'seamline.debug'
 local errors = require 'seamline.errors'
 local hl = require 'seamline.hl'
+local render = require 'seamline.render'
 local spec = require 'seamline.spec'
 
 local M = {}
@@ -20,6 +22,8 @@ local rejected = {}
 ---@type table<integer, string>
 local drawn = {}
 local collection_scheduled = false
+---Advanced by every teardown, so a callback scheduled for an earlier configuration does nothing.
+local epoch = 0
 
 local function collect()
     collection_scheduled = false
@@ -36,8 +40,21 @@ local function collect()
     hl.collect(live)
 end
 
----Configures seamline and installs it as the global statusline.
----An invalid configuration is reported, and the previous one keeps running.
+---Removes everything the previous `setup` created: its autocmds, its cached values and stored strings, its
+---errors and debug spans, and every highlight group it defined.
+function M._teardown()
+    epoch = epoch + 1
+    pcall(vim.api.nvim_del_augroup_by_name, 'Seamline')
+    cache.reset()
+    render.reset()
+    debug.reset()
+    errors.reset()
+    hl.reset()
+    drawn, collection_scheduled = {}, false
+end
+
+---Configures seamline and installs it as the global statusline. Every call tears down what the previous one
+---created and builds afresh; an invalid configuration is reported, and the previous one keeps running.
 ---@param opts? seamline.Opts
 function M.setup(opts)
     local normalized, errs = spec.normalize(opts)
@@ -46,6 +63,7 @@ function M.setup(opts)
         vim.notify('seamline: invalid configuration\n' .. table.concat(errs, '\n'), vim.log.levels.ERROR)
         return
     end
+    M._teardown()
     config, rejected = normalized, {}
     local group = vim.api.nvim_create_augroup('Seamline', { clear = true })
     vim.api.nvim_create_autocmd('ColorScheme', {
@@ -56,6 +74,7 @@ function M.setup(opts)
         end,
     })
     vim.o.statusline = "%!v:lua.require'seamline'.draw()"
+    vim.cmd 'redrawstatus!'
 end
 
 ---Builds the statusline of the window Neovim is drawing; the `statusline` expression calls it.
@@ -84,7 +103,12 @@ function M.draw()
             drawn[d.win] = str
             if hl.over_limit() and not collection_scheduled then
                 collection_scheduled = true
-                vim.schedule(collect)
+                local scheduled_in = epoch
+                vim.schedule(function()
+                    if scheduled_in == epoch then
+                        collect()
+                    end
+                end)
             end
             return str
         end
