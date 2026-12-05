@@ -208,8 +208,12 @@ end
 ---@return seamline.test.Line
 function H.line(child, win)
     win = win or child.api.nvim_get_current_win()
-    local cells = H.cells(child, win)
-    local spans = child.lua('return require("seamline.debug").last(...)', { win })
+    -- One request, so no redraw of the child's own, after an async value arrived, replaces the spans in between.
+    local drawn = child.lua(
+        'local cells = (function(...) ' .. CELLS .. ' end)(...) return { cells, require("seamline.debug").last(...) }',
+        { win }
+    )
+    local cells, spans = drawn[1], drawn[2]
     if spans == vim.NIL then
         spans = nil
     end
