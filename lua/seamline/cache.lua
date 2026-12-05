@@ -14,6 +14,7 @@ local M = {}
 ---@field displayed? integer when a keyed entry was last displayed, for eviction
 ---@field run? seamline.Run the state of an async entry's runs
 ---@field shown? table<integer, any> the scope key under which each display record holds an async entry
+---@field views? table<seamline.LineEntry, table> what each line entry draws of the entry, kept by `seamline.compose`
 
 ---Entries under a custom `key` belong to no window or buffer, so each segment keeps at most this many.
 M.KEYED_LIMIT = 64

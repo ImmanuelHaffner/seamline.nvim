@@ -22,7 +22,8 @@ M.EDGE = setmetatable({}, {
 ---@field group 'left'|'center'|'right'
 ---@field natural integer
 ---@field minimum integer
----@field fit fun(width: integer): integer width of the widest content no wider than `width`; monotone
+---@field fit fun(width: integer, item: seamline.LayoutItem): integer width of the widest content no wider than
+---`width`; monotone. Called with the item itself, so one function can serve every item.
 ---@field shrink integer
 ---@field priority integer
 
@@ -53,6 +54,18 @@ local function add(sums, boundary_width, prev, prev_w, prev_side, el, w, side)
     sums[side] = sums[side] + (w or 0)
 end
 
+---Adds the visible items of `group` to the sums, after `prev`; returns the last one and its width and side.
+local function visit(items, widths, boundary_width, sums, group, side, prev, prev_w, prev_side)
+    for i = 1, #items do
+        local item = items[i]
+        if widths[i] and item.group == group then
+            add(sums, boundary_width, prev, prev_w, prev_side, item, widths[i], side)
+            prev, prev_w, prev_side = item, widths[i], side
+        end
+    end
+    return prev, prev_w, prev_side
+end
+
 ---Measures the visible sequence: EDGE, left items, FILL, [centre items, FILL], right items, EDGE.
 ---@return integer total
 ---@return integer[] sums cells by side
@@ -66,53 +79,82 @@ local function measure(items, widths, boundary_width)
         end
     end
     local sums = { 0, 0, 0 }
-    local prev, prev_w, prev_side = M.EDGE, nil, LEFT
-    local function visit(group, side)
-        for i = 1, n do
-            local item = items[i]
-            if widths[i] and item.group == group then
-                add(sums, boundary_width, prev, prev_w, prev_side, item, widths[i], side)
-                prev, prev_w, prev_side = item, widths[i], side
-            end
-        end
-    end
-    visit('left', LEFT)
+    local prev, prev_w, prev_side = visit(items, widths, boundary_width, sums, 'left', LEFT, M.EDGE, nil, LEFT)
     add(sums, boundary_width, prev, prev_w, prev_side, M.FILL, nil, CENTER)
     prev, prev_w, prev_side = M.FILL, nil, CENTER
     if has_center then
-        visit('center', CENTER)
+        prev, prev_w, prev_side = visit(items, widths, boundary_width, sums, 'center', CENTER, prev, prev_w, prev_side)
         add(sums, boundary_width, prev, prev_w, prev_side, M.FILL, nil, CENTER)
         prev, prev_w, prev_side = M.FILL, nil, CENTER
     end
-    visit('right', RIGHT)
+    prev, prev_w, prev_side = visit(items, widths, boundary_width, sums, 'right', RIGHT, prev, prev_w, prev_side)
     add(sums, boundary_width, prev, prev_w, prev_side, M.EDGE, nil, RIGHT)
     return sums[1] + sums[2] + sums[3], sums, has_center
+end
+
+---The visible neighbours of item `i` within its group, or the gap or edge beyond them, with their widths.
+local function neighbours(items, widths, i)
+    local group = items[i].group
+    local prev, prev_w = group == 'left' and M.EDGE or M.FILL, nil
+    for k = i - 1, 1, -1 do
+        if widths[k] and items[k].group == group then
+            prev, prev_w = items[k], widths[k]
+            break
+        end
+    end
+    local next, next_w = group == 'right' and M.EDGE or M.FILL, nil
+    for k = i + 1, #items do
+        if widths[k] and items[k].group == group then
+            next, next_w = items[k], widths[k]
+            break
+        end
+    end
+    return prev, prev_w, next, next_w
 end
 
 ---The change of the total when visible item `i` changes width to `w`: its own width and the two boundaries beside
 ---it, re-counted at the new width.
 local function delta(items, widths, boundary_width, i, w)
     local item, old = items[i], widths[i]
-    local prev, prev_w = item.group == 'left' and M.EDGE or M.FILL, nil
-    for k = i - 1, 1, -1 do
-        if widths[k] and items[k].group == item.group then
-            prev, prev_w = items[k], widths[k]
-            break
-        end
-    end
-    local next, next_w = item.group == 'right' and M.EDGE or M.FILL, nil
-    for k = i + 1, #items do
-        if widths[k] and items[k].group == item.group then
-            next, next_w = items[k], widths[k]
-            break
-        end
-    end
+    local prev, prev_w, next, next_w = neighbours(items, widths, i)
     return w
         - old
         + boundary_width(prev, item, prev_w, w)
         - boundary_width(prev, item, prev_w, old)
         + boundary_width(item, next, w, next_w)
         - boundary_width(item, next, old, next_w)
+end
+
+---Whether item `i` is the only visible one of the centre, whose appearance or disappearance changes the sequence
+---beyond its neighbours: the centre brings a second gap.
+local function alone_in_center(items, widths, i)
+    if items[i].group ~= 'center' then
+        return false
+    end
+    for k = 1, #items do
+        if k ~= i and widths[k] and items[k].group == 'center' then
+            return false
+        end
+    end
+    return true
+end
+
+---The total after visible item `i` is hidden, given the total `total` before; `widths` is left unchanged.
+local function after_hiding(items, widths, boundary_width, i, total)
+    if alone_in_center(items, widths, i) then
+        local w = widths[i]
+        widths[i] = false
+        local t = measure(items, widths, boundary_width)
+        widths[i] = w
+        return t
+    end
+    local item, w = items[i], widths[i]
+    local prev, prev_w, next, next_w = neighbours(items, widths, i)
+    return total
+        - w
+        - boundary_width(prev, item, prev_w, w)
+        - boundary_width(item, next, w, next_w)
+        + boundary_width(prev, next, prev_w, next_w)
 end
 
 ---Distance of each item from its group's anchor, 1 being nearest: the left edge for `left`, the right edge for
@@ -149,21 +191,22 @@ function M.shares(amount, weights)
     for _, w in ipairs(weights) do
         sum = sum + w
     end
-    local shares, order, given = {}, {}, 0
+    local shares, rest, order, given = {}, {}, {}, 0
     for i, w in ipairs(weights) do
         local exact = amount * w
         shares[i] = sum > 0 and math.floor(exact / sum) or 0
-        order[i] = { i, sum > 0 and exact % sum or 0 }
+        rest[i] = sum > 0 and exact % sum or 0
         given = given + shares[i]
-    end
-    table.sort(order, function(a, b)
-        if a[2] ~= b[2] then
-            return a[2] > b[2]
+        -- Insertion by descending remainder; equal remainders keep their order, so ties go to the earlier weight.
+        local j = i - 1
+        while j > 0 and rest[order[j]] < rest[i] do
+            order[j + 1] = order[j]
+            j = j - 1
         end
-        return a[1] < b[1]
-    end)
+        order[j + 1] = i
+    end
     for k = 1, amount - given do
-        local i = order[k][1]
+        local i = order[k]
         shares[i] = shares[i] + 1
     end
     return shares
@@ -176,6 +219,33 @@ local function result(items, widths, boundary_width)
         by_id[item.id] = widths[i]
     end
     return { widths = by_id, total = total, left = sums[1], center = sums[2], right = sums[3], has_center = has_center }
+end
+
+---Item indices ordered nearest their group's anchor first, ties to the earlier item. An insertion sort: lines are
+---short, and it needs no comparison closure, which would keep LuaJIT from compiling the draw path.
+local function by_nearest(d, n)
+    local order = {}
+    for i = 1, n do
+        local j = i - 1
+        while j > 0 and d[order[j]] > d[i] do
+            order[j + 1] = order[j]
+            j = j - 1
+        end
+        order[j + 1] = i
+    end
+    return order
+end
+
+---Grows visible item `i` to `w` unless the boundaries beside it, re-counted, would overflow the budget. `s` holds
+---the solve's state: `items`, `widths`, `boundary_width`, `budget` and the running `total`.
+local function grow(s, i, w)
+    if w > s.widths[i] then
+        local change = delta(s.items, s.widths, s.boundary_width, i, w)
+        if s.total + change <= s.budget then
+            s.total = s.total + change
+            s.widths[i] = w
+        end
+    end
 end
 
 ---Chooses each item's width or hides it so the line fits `budget`: shed by ascending level until it fits, then
@@ -195,25 +265,18 @@ function M.solve(items, budget, boundary_width)
         return result(items, widths, boundary_width)
     end
 
-    local d = distances(items)
-    local nearest = {}
-    for i = 1, n do
-        nearest[i] = i
-    end
-    table.sort(nearest, function(a, b)
-        if d[a] ~= d[b] then
-            return d[a] < d[b]
-        end
-        return a < b
-    end)
+    local nearest = by_nearest(distances(items), n)
 
     local level_set, levels = {}, {}
     for _, item in ipairs(items) do
-        for _, level in ipairs { item.shrink, item.priority } do
-            if not level_set[level] then
-                level_set[level] = true
-                levels[#levels + 1] = level
-            end
+        local shrink, priority = item.shrink, item.priority
+        if not level_set[shrink] then
+            level_set[shrink] = true
+            levels[#levels + 1] = shrink
+        end
+        if not level_set[priority] then
+            level_set[priority] = true
+            levels[#levels + 1] = priority
         end
     end
     table.sort(levels)
@@ -239,7 +302,8 @@ function M.solve(items, budget, boundary_width)
             local share = M.shares(math.min(total - budget, combined), slack)
             for k, i in ipairs(shrinkable) do
                 if share[k] > 0 then
-                    local w = items[i].fit(widths[i] - share[k])
+                    local item = items[i]
+                    local w = item.fit(widths[i] - share[k], item)
                     if w < widths[i] then
                         total = total + delta(items, widths, boundary_width, i, w)
                         widths[i] = w
@@ -254,26 +318,16 @@ function M.solve(items, budget, boundary_width)
             end
             local i = nearest[k]
             if widths[i] and items[i].priority == level then
+                total = after_hiding(items, widths, boundary_width, i, total)
                 widths[i] = false
-                total = measure(items, widths, boundary_width)
-            end
-        end
-    end
-
-    -- Grows visible item `i` to `w` unless the boundaries beside it, re-counted, would overflow the budget.
-    local function grow(i, w)
-        if w > widths[i] then
-            local change = delta(items, widths, boundary_width, i, w)
-            if total + change <= budget then
-                total = total + change
-                widths[i] = w
             end
         end
     end
 
     -- Refill.
-    for s = #shed, 1, -1 do
-        local level = shed[s]
+    local s = { items = items, widths = widths, boundary_width = boundary_width, budget = budget, total = total }
+    for k = #shed, 1, -1 do
+        local level = shed[k]
 
         local shrunk, lost, lost_sum = {}, {}, 0
         for _, i in ipairs(nearest) do
@@ -284,19 +338,19 @@ function M.solve(items, budget, boundary_width)
                 lost_sum = lost_sum + item.natural - w
             end
         end
-        if lost_sum > 0 and total < budget then
-            local share = M.shares(math.min(budget - total, lost_sum), lost)
-            for k, i in ipairs(shrunk) do
-                if share[k] > 0 then
-                    grow(i, items[i].fit(widths[i] + share[k]))
+        if lost_sum > 0 and s.total < budget then
+            local share = M.shares(math.min(budget - s.total, lost_sum), lost)
+            for j, i in ipairs(shrunk) do
+                if share[j] > 0 then
+                    grow(s, i, items[i].fit(widths[i] + share[j], items[i]))
                 end
             end
             -- What a coarse segment could not use goes to the others, nearest the anchor first.
             for _, i in ipairs(shrunk) do
-                if total >= budget then
+                if s.total >= budget then
                     break
                 end
-                grow(i, items[i].fit(widths[i] + budget - total))
+                grow(s, i, items[i].fit(widths[i] + budget - s.total, items[i]))
             end
         end
 
@@ -304,10 +358,21 @@ function M.solve(items, budget, boundary_width)
             local item = items[i]
             if widths[i] == false and item.priority == level then
                 widths[i] = item.minimum
-                local with = measure(items, widths, boundary_width)
+                -- Showing is hiding undone: the total it is undone from is the one with the item at its minimum.
+                local with = s.total
+                if alone_in_center(items, widths, i) then
+                    with = measure(items, widths, boundary_width)
+                else
+                    local prev, prev_w, next, next_w = neighbours(items, widths, i)
+                    with = s.total
+                        + item.minimum
+                        + boundary_width(prev, item, prev_w, item.minimum)
+                        + boundary_width(item, next, item.minimum, next_w)
+                        - boundary_width(prev, next, prev_w, next_w)
+                end
                 if with <= budget then
-                    total = with
-                    grow(i, item.fit(item.minimum + budget - with))
+                    s.total = with
+                    grow(s, i, item.fit(item.minimum + budget - with, item))
                 else
                     widths[i] = false
                 end

@@ -1136,8 +1136,9 @@ These run against a repository created in the test process's temporary `HOME` wi
 
 ### Definition of Done
 
-- [ ] `make bench` meets every budget on the author's machine; the numbers are recorded in the commit body.
-- [ ] `make bench-compare BASE=HEAD~1` prints a table.
+- [x] `make bench` meets every budget on the author's machine; the numbers are recorded in the commit body.
+  Meeting the budgets took a round of work on the draw path, which the design's [Cache](design.md#cache) now describes.
+- [x] `make bench-compare BASE=HEAD~1` prints a table.
 
 ---
 

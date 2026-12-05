@@ -254,7 +254,8 @@ function M.draw()
     if not config then
         return ''
     end
-    local d = context.draw_ctx()
+    local global = context.global_statusline()
+    local d = context.draw_ctx(nil, global)
     for i, line in ipairs(config.lines) do
         local accepted = true
         if line.when then
@@ -265,7 +266,7 @@ function M.draw()
             accepted = ok and result and true or false
         end
         if accepted then
-            local memo_key = vim.o.laststatus == 3 and 0 or d.win
+            local memo_key = global and 0 or d.win
             local resolved_ok, resolved = pcall(compose.resolve, line, d, config.segments)
             if not resolved_ok then
                 errors.report('draw', resolved)
@@ -330,7 +331,7 @@ function M.draw()
     end
     debug.record(d.win, nil)
     drawn[d.win] = nil
-    scheduler.display(vim.o.laststatus == 3 and 0 or d.win, {}, d, true)
+    scheduler.display(global and 0 or d.win, {}, d, true)
     return ''
 end
 

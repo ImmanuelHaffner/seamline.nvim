@@ -476,6 +476,18 @@ function M.store(segment, entry, value, ctx)
     return true
 end
 
+---Schedules a start of `entry`'s run outside the draw that found it stale or empty.
+local function schedule_start(segment, entry, run, scope_key)
+    run.scheduled = true
+    local scheduled_in = epoch
+    vim.schedule(function()
+        run.scheduled = false
+        if scheduled_in == epoch and is_current(entry) and (entry.stale or not entry.has_value) then
+            start(segment, entry, scope_key)
+        end
+    end)
+end
+
 ---Records what a draw of the statusline `record_key` displays, and schedules a run for each async entry it finds
 ---stale or empty with no run in flight. `replace` replaces the statusline's record, which a memo hit leaves as it is.
 ---@param record_key integer the window, or `0` under laststatus=3
@@ -483,43 +495,40 @@ end
 ---@param d seamline.DrawCtx
 ---@param replace boolean
 function M.display(record_key, entries, d, replace)
-    local new = replace and {} or nil
+    local new
     for _, entry in ipairs(entries) do
         local segment = entry and segments[entry.segment]
         if segment and segment.async then
             ---@cast entry seamline.Entry
             local scope_key = context.scope_key(segment.scope, d)
-            if new then
-                new[#new + 1] = entry
-                entry.shown = entry.shown or {}
-            end
             local run = run_of(entry)
             if run.state == 'idle' and (entry.stale or not entry.has_value) and not run.scheduled then
-                run.scheduled = true
-                local scheduled_in = epoch
-                vim.schedule(function()
-                    run.scheduled = false
-                    if scheduled_in == epoch and is_current(entry) and (entry.stale or not entry.has_value) then
-                        start(segment, entry, scope_key)
-                    end
-                end)
+                schedule_start(segment, entry, run, scope_key)
             end
-            if new then
+            if replace then
+                new = new or {}
+                new[#new + 1] = entry
+                entry.shown = entry.shown or {}
                 -- Set after the old record is cleared below; remember the key meanwhile.
                 new[entry] = scope_key
             end
         end
     end
-    if not new then
+    if not replace then
         return
     end
-    for _, entry in ipairs(records[record_key] or {}) do
-        entry.shown[record_key] = nil
+    local old = records[record_key]
+    if old then
+        for _, entry in ipairs(old) do
+            entry.shown[record_key] = nil
+        end
     end
-    for _, entry in ipairs(new) do
-        entry.shown[record_key] = new[entry]
+    if new then
+        for _, entry in ipairs(new) do
+            entry.shown[record_key] = new[entry]
+        end
     end
-    records[record_key] = #new > 0 and new or nil
+    records[record_key] = new
 end
 
 ---Forgets the display record of a statusline that no longer exists.

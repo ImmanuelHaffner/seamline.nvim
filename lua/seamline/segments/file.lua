@@ -11,14 +11,8 @@ local M = {}
 function M.new(opts)
     local own, rest = util.split(opts, { 'modified', 'readonly', 'noname' })
     local modified, readonly = own.modified or ' [+]', own.readonly or ' [RO]'
-    local noname = own.noname or '[No Name]'
-    local last_path, last_forms
-    local function forms(path)
-        if path ~= last_path then
-            last_path, last_forms = path, path == '' and { noname } or util.path_forms(path)
-        end
-        return last_forms
-    end
+    local unnamed = { own.noname or '[No Name]' }
+    local marks_width = {}
     return util.merge({
         scope = 'buf',
         on = { 'BufEnter', 'BufFilePost', 'BufModifiedSet', { 'OptionSet', pattern = { 'readonly', 'modifiable' } } },
@@ -28,8 +22,13 @@ function M.new(opts)
         end,
         fit = function(file, _, width)
             local marks = (file.modified and modified or '') .. (file.readonly and readonly or '')
-            local room = width - 2 - vim.api.nvim_strwidth(marks)
-            return ' ' .. util.widest(forms(file.path), room) .. marks .. ' '
+            local mw = marks_width[marks]
+            if not mw then
+                mw = vim.api.nvim_strwidth(marks)
+                marks_width[marks] = mw
+            end
+            local forms = file.path == '' and unnamed or util.path_forms(file.path)
+            return ' ' .. util.widest(forms, width - 2 - mw) .. marks .. ' '
         end,
     }, rest)
 end

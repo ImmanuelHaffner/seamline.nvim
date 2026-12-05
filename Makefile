@@ -7,9 +7,9 @@ LUALS ?= lua-language-server
 LUA_DIRS := $(wildcard lua tests scripts bench)
 
 # Empty when unset; scripts/test.sh applies the defaults.
-export FILES TIMEOUT SEED UPDATE_SCREENSHOTS NVIM_BIN
+export FILES TIMEOUT SEED UPDATE_SCREENSHOTS NVIM_BIN BASE
 
-.PHONY: deps test check-design-coverage format format-check typecheck
+.PHONY: deps test check-design-coverage bench bench-compare format format-check typecheck
 
 deps:
 	@if [ "$$(git -C deps/mini.test rev-parse HEAD 2>/dev/null | cut -c1-12)" != "$(MINI_TEST_REV)" ]; then \
@@ -23,6 +23,14 @@ test: deps
 
 check-design-coverage: deps
 	@$(NVIM_BIN) --clean -l scripts/check_design_coverage.lua
+
+# Measures the design's budgets; fails when a median exceeds its budget.
+bench:
+	@$(NVIM_BIN) --headless --clean -l bench/run.lua
+
+# Compares with BASE, e.g. `make bench-compare BASE=main`, printing a table for the pull request.
+bench-compare:
+	@sh scripts/bench_compare.sh
 
 format:
 	$(STYLUA) $(LUA_DIRS)

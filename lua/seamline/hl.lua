@@ -27,11 +27,17 @@ local colors = { fg = {}, bg = {}, sp = {} }
 
 -- The pool. `generation` advances on every colour-scheme change; an entry defined in an older one is redefined
 -- the next time it is used, since its colours may have changed and the scheme's `:highlight clear` emptied it.
-local by_key = {} ---@type table<string, { name: string, generation: integer }>
+-- Styles are found through a trie, by `fg`, `bg` and `sp` and then a bit mask of the attributes set, so a lookup
+-- builds no string: it runs on every draw that misses the memo, for every chunk and transition cell.
+local trie = {} ---@type table
+local entries = {} ---@type table<{ name: string, generation: integer, node: table, mask: integer }, true>
 local free = {} ---@type string[] cleared names, the lowest number last
 local size = 0
 local last_number = 0
 local generation = 0
+-- Advanced whenever a pooled name may have changed what it draws: a colour-scheme change or a collection.
+local epoch = 0
+local NONE = {}
 
 ---The visible colour `which` of `spec`: a `#rrggbb` literal, or the colour of the highlight group of that name,
 ---links followed, with foreground and background swapped when the group sets `reverse`. Cached until the next
@@ -58,21 +64,30 @@ function M.color(spec, which)
     return c or nil
 end
 
----A style's identity: its colour specs and the attributes it sets, in a fixed order. Attributes set to `false`
----look like unset ones, so they do not count.
-local function key_of(style)
-    local parts = {}
+---The trie node of a style's colour specs, created when missing, and the mask of the attributes it sets to `true`;
+---an attribute set to `false` looks like an unset one, so it does not make a new style.
+local function node_of(style)
+    local node = trie
     for _, f in ipairs(COLORS) do
-        if style[f] ~= nil then
-            parts[#parts + 1] = f .. '=' .. style[f]
+        local k = style[f]
+        if k == nil then
+            k = NONE
         end
+        local next = node[k]
+        if not next then
+            next = {}
+            node[k] = next
+        end
+        node = next
     end
+    local mask, bit = 0, 1
     for _, a in ipairs(ATTRS) do
         if style[a] then
-            parts[#parts + 1] = a
+            mask = mask + bit
         end
+        bit = bit * 2
     end
-    return table.concat(parts, ';')
+    return node, mask
 end
 
 local function define(name, style)
@@ -95,16 +110,17 @@ end
 ---@param style table
 ---@return string
 function M.group(style)
-    local key = key_of(style)
-    local entry = by_key[key]
+    local node, mask = node_of(style)
+    local entry = node[mask]
     if not entry then
         local name = table.remove(free)
         if not name then
             last_number = last_number + 1
             name = PREFIX .. last_number
         end
-        entry = { name = name, generation = -1 }
-        by_key[key] = entry
+        entry = { name = name, generation = -1, node = node, mask = mask }
+        node[mask] = entry
+        entries[entry] = true
         size = size + 1
     end
     if entry.generation ~= generation then
@@ -112,6 +128,13 @@ function M.group(style)
         entry.generation = generation
     end
     return entry.name
+end
+
+---A number that changes whenever a group name handed out before may draw differently or have been freed, so text
+---that names groups and is cached across draws must be rebuilt.
+---@return integer
+function M.epoch()
+    return epoch
 end
 
 ---Number of names currently holding a style.
@@ -132,10 +155,11 @@ end
 ---@return integer freed
 function M.collect(live)
     local freed = 0
-    for key, entry in pairs(by_key) do
+    for entry in pairs(entries) do
         if not live[entry.name] then
             vim.api.nvim_set_hl(0, entry.name, {})
-            by_key[key] = nil
+            entry.node[entry.mask] = nil
+            entries[entry] = nil
             free[#free + 1] = entry.name
             freed = freed + 1
         end
@@ -144,6 +168,9 @@ function M.collect(live)
     table.sort(free, function(a, b)
         return tonumber(a:sub(#PREFIX + 1)) > tonumber(b:sub(#PREFIX + 1))
     end)
+    if freed > 0 then
+        epoch = epoch + 1
+    end
     return freed
 end
 
@@ -151,6 +178,7 @@ end
 function M.on_colorscheme()
     colors = { fg = {}, bg = {}, sp = {} }
     generation = generation + 1
+    epoch = epoch + 1
 end
 
 ---Clears every name the pool has handed out and empties it.
@@ -159,7 +187,8 @@ function M.reset()
         vim.api.nvim_set_hl(0, PREFIX .. n, {})
     end
     colors = { fg = {}, bg = {}, sp = {} }
-    by_key, free, size, last_number = {}, {}, 0, 0
+    trie, entries, free, size, last_number = {}, {}, {}, 0, 0
+    epoch = epoch + 1
 end
 
 return M

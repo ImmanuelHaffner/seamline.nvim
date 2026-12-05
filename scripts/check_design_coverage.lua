@@ -21,9 +21,7 @@ local EXEMPT = {
 }
 
 -- Sections whose implementation has not landed yet; the list shrinks to nothing as it does.
-local PENDING = {
-    ['Testing and performance'] = true,
-}
+local PENDING = {}
 if arg[1] then
     -- A design given explicitly is checked strictly.
     PENDING = {}

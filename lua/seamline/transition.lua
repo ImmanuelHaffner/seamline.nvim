@@ -113,6 +113,33 @@ function M.width(a, b, line)
     return #(choose(a, b, line))
 end
 
+---The boundary between two neighbours of the visible sequence, each a `seamline.Side`, `layout.FILL` or
+---`layout.EDGE`: its owner and its cells, coloured.
+---@param a seamline.Side|table
+---@param b seamline.Side|table
+---@param line seamline.TransitionLine
+---@return { owner?: 'left'|'right', cells: { glyph: string, fg?: string, bg?: string, ink: string }[] }
+function M.boundary(a, b, line)
+    local cells, owner_is_a, lc, rc = choose(a, b, line)
+    local out = {}
+    if #cells > 0 then
+        local own_fg = owner_is_a and a.fg_right or not owner_is_a and b.fg_left or nil
+        local other = owner_is_a and rc or lc
+        for i, cell in ipairs(cells) do
+            local fg, bg
+            if cell.ink == 'left' then
+                fg, bg = lc, rc
+            elseif cell.ink == 'right' then
+                fg, bg = rc, lc
+            else
+                fg, bg = own_fg, other
+            end
+            out[i] = { glyph = cell.glyph, fg = fg, bg = bg, ink = cell.ink }
+        end
+    end
+    return { owner = #out > 0 and (owner_is_a and 'left' or 'right') or nil, cells = out }
+end
+
 ---Resolves every boundary of a visible sequence, which holds the visible segments with `layout.FILL` for each gap
 ---and no edges: one boundary per position, from the left edge (`after = 0`) to the right (`after = #seq`).
 ---@param seq (seamline.Side|table)[]
@@ -123,28 +150,8 @@ function M.resolve(seq, line)
     for k = 0, n do
         local a = k == 0 and EDGE or seq[k]
         local b = k == n and EDGE or seq[k + 1]
-        local cells, owner_is_a, lc, rc = choose(a, b, line)
-        local out = {}
-        if #cells > 0 then
-            local own_fg = owner_is_a and a.fg_right or not owner_is_a and b.fg_left or nil
-            local other = owner_is_a and rc or lc
-            for i, cell in ipairs(cells) do
-                local fg, bg
-                if cell.ink == 'left' then
-                    fg, bg = lc, rc
-                elseif cell.ink == 'right' then
-                    fg, bg = rc, lc
-                else
-                    fg, bg = own_fg, other
-                end
-                out[i] = { glyph = cell.glyph, fg = fg, bg = bg, ink = cell.ink }
-            end
-        end
-        boundaries[k + 1] = {
-            after = k,
-            owner = #out > 0 and (owner_is_a and 'left' or 'right') or nil,
-            cells = out,
-        }
+        local boundary = M.boundary(a, b, line)
+        boundaries[k + 1] = { after = k, owner = boundary.owner, cells = boundary.cells }
     end
     return boundaries
 end
@@ -181,6 +188,26 @@ function M.halves(n)
     return halves
 end
 
+---The visible background and foreground of one chunk, as `edge_colors` describes.
+local function visible(chunk, base_style, fill, color, force)
+    local style = chunk.style
+    local fg = force.fg or style.fg or base_style.fg
+    local bg = force.bg or style.bg or base_style.bg
+    local reverse = force.reverse
+    if reverse == nil then
+        reverse = style.reverse
+    end
+    if reverse == nil then
+        reverse = base_style.reverse
+    end
+    local fg_c = fg and color(fg, 'fg') or nil
+    local bg_c = bg and color(bg, 'bg') or fill
+    if reverse then
+        return fg_c, bg_c
+    end
+    return bg_c, fg_c
+end
+
 ---The colours a segment visibly shows at its edges: each edge chunk's style merged over `base_style`, and
 ---`force` over both; a missing background is the line's fill, and `reverse` swaps foreground and background.
 ---@param rendered seamline.Rendered
@@ -192,27 +219,9 @@ end
 function M.edge_colors(rendered, base_style, fill, color, force)
     base_style = base_style or NONE
     force = force or NONE
-    local function visible(chunk)
-        local style = chunk.style
-        local fg = force.fg or style.fg or base_style.fg
-        local bg = force.bg or style.bg or base_style.bg
-        local reverse = force.reverse
-        if reverse == nil then
-            reverse = style.reverse
-        end
-        if reverse == nil then
-            reverse = base_style.reverse
-        end
-        local fg_c = fg and color(fg, 'fg') or nil
-        local bg_c = bg and color(bg, 'bg') or fill
-        if reverse then
-            return fg_c, bg_c
-        end
-        return bg_c, fg_c
-    end
     local chunks = rendered.chunks
-    local bg_left, fg_left = visible(chunks[1])
-    local bg_right, fg_right = visible(chunks[#chunks])
+    local bg_left, fg_left = visible(chunks[1], base_style, fill, color, force)
+    local bg_right, fg_right = visible(chunks[#chunks], base_style, fill, color, force)
     return { bg_left = bg_left, bg_right = bg_right, fg_left = fg_left, fg_right = fg_right }
 end
 

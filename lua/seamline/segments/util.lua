@@ -44,48 +44,63 @@ function M.split(opts, names)
     return own, rest
 end
 
+-- Forms by path, bounded: the segments that show paths fit them on every layout that changes their width.
+local FORMS_LIMIT = 256
+local forms_cache, forms_count = {}, 0
+
 ---The forms a path can be shown in, widest first and each strictly narrower than the one before: `$HOME` as `~`,
 ---then folders abbreviated to their first character from the root on, then leading folders dropped behind `…`.
----The last component is always kept whole.
+---The last component is always kept whole. The list also holds each form's width in `widths`, and is shared, so
+---it must not be changed.
 ---@param path string
 ---@return string[]
 function M.path_forms(path)
-    path = vim.fn.fnamemodify(path, ':~')
-    if path == '/' or path == '~' or path == '' then
-        return { path }
+    local cached = forms_cache[path]
+    if cached then
+        return cached
     end
-    local parts = vim.split(path, '/', { plain = true })
-    local candidates = { path }
-    local abbr = vim.list_slice(parts)
-    for i = 1, #parts - 1 do
-        local p = parts[i]
-        if p ~= '' and p ~= '~' then
-            -- Hidden folders keep their dot and one character, so `.config` reads as `.c`.
-            abbr[i] = vim.fn.strcharpart(p, 0, p:sub(1, 1) == '.' and 2 or 1)
-            candidates[#candidates + 1] = table.concat(abbr, '/')
+    local shown = vim.fn.fnamemodify(path, ':~')
+    local candidates = { shown }
+    if shown ~= '/' and shown ~= '~' and shown ~= '' then
+        local parts = vim.split(shown, '/', { plain = true })
+        local abbr = vim.list_slice(parts)
+        for i = 1, #parts - 1 do
+            local p = parts[i]
+            if p ~= '' and p ~= '~' then
+                -- Hidden folders keep their dot and one character, so `.config` reads as `.c`.
+                abbr[i] = vim.fn.strcharpart(p, 0, p:sub(1, 1) == '.' and 2 or 1)
+                candidates[#candidates + 1] = table.concat(abbr, '/')
+            end
+        end
+        -- An absolute path's first part is the empty root, which dropping alone would not narrow.
+        for i = parts[1] == '' and 3 or 2, #abbr do
+            candidates[#candidates + 1] = '…/' .. table.concat(abbr, '/', i)
         end
     end
-    -- An absolute path's first part is the empty root, which dropping alone would not narrow.
-    for i = parts[1] == '' and 3 or 2, #abbr do
-        candidates[#candidates + 1] = '…/' .. table.concat(abbr, '/', i)
-    end
-    local forms, last = {}, math.huge
+    local forms, widths, last = {}, {}, math.huge
     for _, c in ipairs(candidates) do
         local w = vim.api.nvim_strwidth(c)
         if w < last then
-            forms[#forms + 1], last = c, w
+            forms[#forms + 1], widths[#forms + 1], last = c, w, w
         end
     end
+    forms.widths = widths
+    if forms_count >= FORMS_LIMIT then
+        forms_cache, forms_count = {}, 0
+    end
+    forms_cache[path], forms_count = forms, forms_count + 1
     return forms
 end
 
----The widest of `forms`, listed widest first, that fits `width` cells, else the narrowest.
----@param forms string[]
+---The widest of `forms`, listed widest first, that fits `width` cells, else the narrowest. Uses `forms.widths` when
+---present, as `path_forms` provides.
+---@param forms string[]|{ widths?: integer[] }
 ---@param width integer
 ---@return string
 function M.widest(forms, width)
-    for _, f in ipairs(forms) do
-        if vim.api.nvim_strwidth(f) <= width then
+    local widths = forms.widths
+    for i, f in ipairs(forms) do
+        if (widths and widths[i] or vim.api.nvim_strwidth(f)) <= width then
             return f
         end
     end

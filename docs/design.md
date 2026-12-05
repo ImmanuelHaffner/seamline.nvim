@@ -353,6 +353,11 @@ Marking a synchronous value stale bumps the version too, because the next draw m
 Entries are dropped on `WinClosed`, `BufWipeout` and `TabClosed`.
 Entries under a custom `key` belong to no window or buffer, so each segment keeps at most 64 of them, dropping the least recently displayed.
 
+A full draw that misses the memo reuses what earlier draws worked out, so it costs little more than the layout of what changed.
+Alongside the `fit` memo, an entry keeps, for each line entry that draws it, the style it is drawn in and, at each width it was drawn at, its segment text and the colours at its edges; all of it goes with the `fit` memo when a value is stored.
+Each line keeps its transitions by the pair of edges they join, so a segment whose new value meets its neighbours in the same colours needs no transition resolved again.
+Both name highlight groups, so both are dropped whenever a pooled group may draw differently: on `ColorScheme`, and when a collection frees names (see **Highlights**).
+
 ### Scheduling
 
 An `on` event marks entries of the segment stale: by default the entries its event concerns, or those named by the event's `target = fun(args)`, which maps the autocmd arguments to one key, or to `nil` for all.

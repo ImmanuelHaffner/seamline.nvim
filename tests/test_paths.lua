@@ -52,7 +52,7 @@ end
 
 T['path forms are strictly narrowing'] = function()
     local forms = util.path_forms '/usr/local/share/nvim'
-    eq(forms, {
+    eq(vim.list_slice(forms), {
         '/usr/local/share/nvim',
         '/u/local/share/nvim',
         '/u/l/share/nvim',
@@ -61,10 +61,11 @@ T['path forms are strictly narrowing'] = function()
         '…/s/nvim',
         '…/nvim',
     })
+    eq(forms.widths, { 21, 19, 15, 11, 10, 8, 6 })
 end
 
 T['the root and home are their own only form'] = function()
-    eq({ util.path_forms '/', util.path_forms(vim.env.HOME) }, { { '/' }, { '~' } })
+    eq({ vim.list_slice(util.path_forms '/'), vim.list_slice(util.path_forms(vim.env.HOME)) }, { { '/' }, { '~' } })
 end
 
 T['merging options replaces lists whole'] = function()

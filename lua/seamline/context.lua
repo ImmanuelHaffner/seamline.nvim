@@ -12,30 +12,67 @@ local M = {}
 ---@field active boolean whether the window is the current one
 ---@field budget integer cells the statusline has: `columns` under `laststatus=3`, else the window's width
 
+local api = vim.api
+
 local function tabnr(tab)
-    return vim.api.nvim_tabpage_get_number(tab)
+    return api.nvim_tabpage_get_number(tab)
 end
+
+local BUF_OPT, GLOBAL_OPT = { buf = 0 }, {}
+
+local function buf_option(name, buf)
+    BUF_OPT.buf = buf
+    return api.nvim_get_option_value(name, BUF_OPT)
+end
+
+---The window whose statusline Neovim is drawing, from `g:statusline_winid`, else the current window.
+local function drawn_win()
+    local ok, win = pcall(api.nvim_get_var, 'statusline_winid')
+    if ok and win ~= 0 and api.nvim_win_is_valid(win) then
+        return win
+    end
+    return api.nvim_get_current_win()
+end
+
+---Whether `laststatus=3`, where one statusline spans the whole screen.
+---@return boolean
+function M.global_statusline()
+    return api.nvim_get_option_value('laststatus', GLOBAL_OPT) == 3
+end
+
+-- The window's working directory is the one field that costs a Vimscript call, and many draws never read it, so it
+-- is looked up on first access; the draw context is built anew for every draw, so it is still live.
+local LAZY = {
+    __index = function(d, k)
+        if k == 'cwd' then
+            local cwd = vim.fn.getcwd(d.win, tabnr(d.tab))
+            rawset(d, 'cwd', cwd)
+            return cwd
+        end
+    end,
+}
 
 ---The context of the statusline Neovim is drawing, or of window `win`.
 ---@param win? integer default `g:statusline_winid`, else the current window
+---@param global? boolean whether `laststatus=3`; default read now
 ---@return seamline.DrawCtx
-function M.draw_ctx(win)
-    win = win or vim.g.statusline_winid
-    if not win or win == 0 or not vim.api.nvim_win_is_valid(win) then
-        win = vim.api.nvim_get_current_win()
+function M.draw_ctx(win, global)
+    if not win or not api.nvim_win_is_valid(win) then
+        win = drawn_win()
     end
-    local buf = vim.api.nvim_win_get_buf(win)
-    local tab = vim.api.nvim_win_get_tabpage(win)
-    return {
+    if global == nil then
+        global = M.global_statusline()
+    end
+    local buf = api.nvim_win_get_buf(win)
+    return setmetatable({
         win = win,
         buf = buf,
-        tab = tab,
-        cwd = vim.fn.getcwd(win, tabnr(tab)),
-        filetype = vim.bo[buf].filetype,
-        buftype = vim.bo[buf].buftype,
-        active = win == vim.api.nvim_get_current_win(),
-        budget = vim.o.laststatus == 3 and vim.o.columns or vim.api.nvim_win_get_width(win),
-    }
+        tab = api.nvim_win_get_tabpage(win),
+        filetype = buf_option('filetype', buf),
+        buftype = buf_option('buftype', buf),
+        active = win == api.nvim_get_current_win(),
+        budget = global and api.nvim_get_option_value('columns', GLOBAL_OPT) or api.nvim_win_get_width(win),
+    }, LAZY)
 end
 
 ---A fresh scope context holding only what a value of that scope may depend on.

@@ -8,13 +8,6 @@ local M = {}
 ---@param opts? table
 ---@return table
 function M.new(opts)
-    local last_path, last_forms
-    local function forms(path)
-        if path ~= last_path then
-            last_path, last_forms = path, util.path_forms(path)
-        end
-        return last_forms
-    end
     return util.merge({
         scope = 'win',
         on = 'DirChanged',
@@ -22,7 +15,7 @@ function M.new(opts)
             return ctx.cwd
         end,
         fit = function(path, _, width)
-            return ' ' .. util.widest(forms(path), width - 2) .. ' '
+            return ' ' .. util.widest(util.path_forms(path), width - 2) .. ' '
         end,
     }, opts)
 end
