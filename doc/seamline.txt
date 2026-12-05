@@ -1,0 +1,406 @@
+*seamline.txt*  Statusline transitions coloured correctly by construction
+
+==============================================================================
+CONTENTS                                                   *seamline-contents*
+
+  1. Introduction ...................................... |seamline|
+  2. Installation .................................... |seamline-installation|
+  3. Setup ............................................. |seamline-setup|
+  4. Lines ............................................. |seamline-lines|
+  5. Segments .......................................... |seamline-segments|
+  6. Content and styles ................................ |seamline-content|
+  7. Priorities ........................................ |seamline-priorities|
+  8. Scopes and cache keys ............................. |seamline-scopes|
+  9. Events and timers ................................. |seamline-events|
+ 10. Async providers ................................... |seamline-async|
+ 11. Slots ............................................. |seamline-slots|
+ 12. Clicks ............................................ |seamline-clicks|
+ 13. Per-line overrides ................................ |seamline-overrides|
+ 14. Core segments ..................................... |seamline-core|
+ 15. Lua API ........................................... |seamline-api|
+ 16. Health ............................................ |seamline-health|
+
+==============================================================================
+1. Introduction                                                     *seamline*
+
+seamline draws the statusline from segments arranged in a left-flush, a
+centred and a right-flush group. Transitions between segments, such as
+powerline arrows, are resolved after layout from the segments that are
+actually drawn, so they are coloured correctly however segments appear,
+disappear or shrink with the window width.
+
+A segment has two halves. Its provider produces a value, such as a branch
+name; it is the expensive half, cached and possibly asynchronous. Its renderer
+turns the value into content for a given width; it is cheap and pure, so a
+segment can be laid out again at any width without running its provider.
+
+Requires Neovim 0.12 or later. Colours need 'termguicolors'.
+
+==============================================================================
+2. Installation                                        *seamline-installation*
+
+With lazy.nvim: >lua
+    {
+        'ImmanuelHaffner/seamline.nvim',
+        config = function()
+            require('seamline').setup { --[[ see |seamline-setup| ]] }
+        end,
+    }
+<
+==============================================================================
+3. Setup                                                      *seamline-setup*
+
+                                                            *seamline.setup()*
+require('seamline').setup({opts})
+    Configures seamline and sets 'statusline' to draw it. Every call tears
+    down what the previous one created (autocmds, timers, runs in flight,
+    cached values, highlight groups) and builds afresh, so a configuration
+    can be reloaded. An invalid configuration is reported with every error at
+    once, each naming the field at fault, and the previous one keeps running.
+    Unknown fields are errors.
+
+    {opts} fields:
+      segments        Table of segment specifications by name; see
+                      |seamline-segments|.
+      lines           List of lines; the first whose `when` accepts a window
+                      draws it. See |seamline-lines|.
+      override_local  Whether to draw windows that set their own
+                      'statusline', such as quickfix windows; default false.
+                      With true, seamline sets |g:qf_disable_statusline| and
+                      clears window-local values other than its own, so lines
+                      can match those windows with `when`.
+      fill, edges, transitions, centering
+                      Defaults for every line; see |seamline-lines|.
+
+Example: >lua
+    local S = require 'seamline.segments'
+    require('seamline').setup {
+        segments = {
+            mode = S.mode(),
+            cwd = S.cwd { hl = { bg = '#4c566a' }, shrink = 30 },
+            git = S.git { hl = { fg = '#d08770', bg = '#3b4252' } },
+            cursor = S.cursor { hl = { bg = '#5e81ac' }, priority = 60 },
+        },
+        lines = {
+            { left = { 'mode', 'cwd' }, right = { 'git', 'cursor' } },
+        },
+    }
+<
+==============================================================================
+4. Lines                                                      *seamline-lines*
+
+A line arranges segments in three groups, any of which may be empty. `left`
+is flush with the left edge and `right` with the right edge; the gaps between
+groups are drawn in the line's fill.
+
+Fields:
+  when          `fun(ctx): boolean` over the draw context, see below. A line
+                without one accepts every window, so it belongs last. A
+                `when` that raises counts as false. With no accepting line
+                the statusline is empty.
+  left, center, right
+                Lists of line entries: segment names, or tables that override
+                fields of the segment for this line, see |seamline-overrides|.
+  fill          Colour of the gaps: `#rrggbb`, or the name of a highlight
+                group whose visible background is taken. Default
+                `'StatusLine'`.
+  edges         Whether the outer edges transition against the fill; default
+                false.
+  transitions   Cells drawn at boundaries: `left` (in the left group, and
+                right of the centre), `right` (in the right group, and left of
+                the centre), and `same` (between equal backgrounds; optional).
+                A table given here replaces the default whole.
+  centering     `'window'` (default): the centre sits on the window's axis,
+                or in the gap when a side reaches past its half. `'gap'`:
+                always in the gap.
+
+Every field except `when` and the groups defaults to the field of the same
+name in |seamline.setup()|.
+
+A transition is a list of cells, each a glyph and the side whose background
+inks it; `ink = 'fg'` uses the owner's foreground instead. The defaults: >lua
+    transitions = {
+        left  = { { '\u{e0b0}', ink = 'left' } },
+        right = { { '\u{e0b2}', ink = 'right' } },
+        same  = { { '\u{e0b1}', ink = 'fg' } },
+    }
+<
+The draw context `when` receives has: `win`, `buf`, `tab`, `cwd`,
+`filetype`, `buftype`, `active` (the window is current) and `budget` (the
+cells available).
+
+==============================================================================
+5. Segments                                                *seamline-segments*
+
+A segment specification has these fields:
+
+  provider      `fun(ctx): value`, or with `async = true`
+                `fun(ctx, done): handle?`, see |seamline-async|. `ctx` is
+                the scope context, see |seamline-scopes|. Required.
+  async         Whether the provider delivers through `done`; default false.
+  render        `fun(value, ctx): content` for a fixed segment or one with
+                variants; default the identity. See |seamline-content|.
+  fit           `fun(value, ctx, width): content` for an adaptive segment,
+                instead of `render`: the widest content no wider than
+                `width`, or the narrowest when nothing fits. Must be pure and
+                monotone: a wider `width` never yields narrower content.
+  placeholder   Content an async segment shows before its first value;
+                default nothing.
+  timeout       Milliseconds an async run may take; default 10000.
+  retries       Further attempts after a failed async run; default 2.
+  retry_delay   Milliseconds before the first retry, doubled for each
+                further one; default 1000.
+  hl            Base style, see |seamline-styles|, or `fun(value, ctx)`
+                returning one, evaluated whenever a value is stored.
+  scope         `'global'`, `'tab'`, `'win'` or `'buf'` (default): what the
+                value may depend on. See |seamline-scopes|.
+  key           `fun(ctx): string|number` deriving the cache key from the
+                scope context, see |seamline-keys|.
+  on            Events that invalidate the value, see |seamline-events|.
+  every         Milliseconds between timed invalidations, or
+                `fun(value): ms?`, see |seamline-events|.
+  debounce, throttle
+                Milliseconds; rate limits on invalidation, per key. At most
+                one of the two.
+  priority      Level at which the segment is hidden; default 50.
+  shrink        Level at which it gives up width above its minimum; default
+                `priority`, at most `priority`. See |seamline-priorities|.
+  transition    Cells replacing the line's `left` or `right` transition at
+                the boundary this segment owns, where backgrounds differ.
+  width, align  A constant width in cells, padded on the right, or on the
+                left with `align = 'right'`. See |seamline-slots|.
+  on_click      `fun(value, ctx, click)`, or a table of named handlers. See
+                |seamline-clicks|.
+
+A segment with neither `on` nor `every` is volatile: its provider runs on
+every draw, and a line containing it is drawn in full every time. A segment
+with `on = {}` is constant: its value is computed once per key.
+
+A value of `nil` or `false` hides the segment.
+
+==============================================================================
+                                                             *seamline-styles*
+6. Content and styles                                       *seamline-content*
+
+Content is what `render` and `fit` return:
+
+- A string: plain text. `%` is escaped.
+- A list of chunks. A chunk is a string, or a table `{ text, <style> }`, or
+  `{ raw = '%S', width = n }`, which passes a statusline item through
+  unescaped; a raw chunk without `width` is measured once. A chunk with
+  `click = 'name'` is clickable through the segment's handler of that name.
+  A single chunk is still wrapped in a list.
+- `{ variants = { content, ... } }`, from `render` only: alternatives; the
+  segment is drawn in the widest that fits, or hidden.
+
+`nil`, `false`, `''` and a list of empty chunks hide the segment.
+
+A style is a table of `fg`, `bg` and `sp`, each `#rrggbb` or the name of a
+highlight group whose colour is taken (its visible one, honouring
+`reverse`), and the attributes `bold`, `italic`, `underline`, `undercurl`,
+`underdouble`, `underdotted`, `underdashed`, `strikethrough`, `reverse`,
+`standout`, `nocombine` and `altfont`.
+
+A chunk's style is merged over the segment's `hl`, so a chunk that sets only
+`fg` keeps the segment's background. A style without a background takes the
+line's fill; one without a foreground takes the fill group's, or
+`StatusLine`'s. Transitions read the colours at a segment's edges, from its
+first and last chunks.
+
+==============================================================================
+7. Priorities                                            *seamline-priorities*
+
+When the line does not fit, segments lose width by level, lowest first, and
+layout stops at the first level after which the line fits:
+
+- At its `shrink` level a segment gives up its slack, the difference between
+  its natural and its minimum width; segments sharing a level split the
+  shortfall in proportion to their slack.
+- At its `priority` level it is hidden, the one farthest from its group's
+  anchor first.
+
+Within a level, all shrinking happens before any hiding. Afterwards, width
+left over is handed back, highest level first. Priorities compare across all
+three groups.
+
+Example: >lua
+    cwd = { ..., priority = 90, shrink = 30 },  -- shortens early, hides late
+    git = { ..., priority = 20 },               -- shrinks, then hides, first
+    cursor = { ..., priority = 60 },
+<
+At a narrow width `git` drops to its icon first, then `cwd` shortens its
+path, and only after that is `git` hidden altogether; `cursor` stays until
+everything at levels below 60 is gone.
+
+==============================================================================
+                                                               *seamline-keys*
+8. Scopes and cache keys                                     *seamline-scopes*
+
+A value is cached per scope key: one per window, buffer or tab, or one for
+`global`. The scope context, which `provider`, `key`, `render`, `fit`, `hl`
+and click handlers receive, holds only what the value may depend on:
+
+  global    `cwd` (the global one)
+  tab       `tab`, `cwd` (the tab's)
+  win       `win`, `tab`, `cwd` (the window's, honouring |:lcd|)
+  buf       `buf`, `name`, `filetype`, `buftype`
+
+`key = fun(ctx)` derives the cache key from the scope context instead, so a
+value can be shared more widely: `key = function(ctx) return ctx.cwd end`
+shares a git branch among every window in one directory. Each segment keeps
+at most 64 keyed entries.
+
+==============================================================================
+9. Events and timers                                        *seamline-events*
+
+`on` names events that mark the value stale: an event name, a list, or
+entries `{ event, pattern = ..., target = fun(args): key? }`. By default:
+
+- Buffer events, such as `BufEnter` or `DiagnosticChanged`, invalidate the
+  entry of `args.buf` of a buffer-scoped segment.
+- `CursorMoved` and `CursorMovedI` invalidate the current window's entry, or
+  the current buffer's for a buffer-scoped segment.
+- Every other event, and every event of a segment with `key`, invalidates all
+  of the segment's entries.
+
+`target` overrides the default: it returns the key to invalidate, or `nil`
+for all.
+
+`every = ms` invalidates on a timer. `every = fun(value): ms?` is evaluated
+after each stored value and sets that entry's interval; `nil` stops it, so a
+segment can tick only while its data says it is busy.
+
+`debounce = ms` applies an invalidation once none has arrived for `ms`.
+`throttle = ms` applies the first at once and collapses the others within
+`ms` into one at its end. Both keep their state per key.
+
+==============================================================================
+10. Async providers                                          *seamline-async*
+
+With `async = true` the provider is called as `provider(ctx, done)`, outside
+any draw, and delivers by calling `done(value)` once, or `done(nil, err)` on
+failure. `done` may be called from a fast context, such as a |vim.system()|
+callback. The provider may return a handle, an object with a `kill` method
+or a function, which seamline calls to cancel the run.
+
+A run starts when a displayed entry is invalidated, or when a draw finds an
+entry stale or empty. A draw never waits: it shows the last value, or the
+`placeholder`, or nothing. An entry has one run at a time; a value that was
+outdated before it arrived is still stored, and the next run starts at once.
+
+A run fails on `done(nil, err)`, an error, or `timeout`. It is retried
+`retries` times, after `retry_delay` and twice as long for each further
+attempt; an invalidation starts over with a full set of attempts. Only giving
+up is notified. A value of `nil` means "nothing to show" and is never
+retried.
+
+The scope context of a run is built when it starts, from live editor state.
+
+==============================================================================
+11. Slots                                                    *seamline-slots*
+
+A segment with `width = n` is a slot: always exactly `n` cells, padded or
+truncated by Neovim, so it may hold items whose width seamline cannot know,
+such as `%S`. A slot has no slack, so `fit`, variants and `shrink` are not
+allowed with `width`.
+
+A change of a slot's value is drawn without laying the line out again, unless
+it hides or shows the slot or changes the colours at its edges.
+
+==============================================================================
+12. Clicks                                                  *seamline-clicks*
+
+`on_click = fun(value, ctx, click)` makes the whole segment clickable. A
+table of named handlers makes only the chunks that name one clickable: >lua
+    render = function(d)
+        return {
+            { ' E' .. d.errors, click = 'errors' },
+            { ' W' .. d.warnings, click = 'warnings' },
+        }
+    end,
+    on_click = {
+        errors = function()
+            vim.diagnostic.setqflist { severity = 'ERROR' }
+        end,
+        warnings = function()
+            vim.diagnostic.setqflist { severity = 'WARN' }
+        end,
+    },
+<
+A handler receives the clicked entry's value, its scope context, and `click`:
+`{ button = 'l'|'r'|'m'|..., clicks, shift, ctrl, alt, meta, win }`.
+Transitions are never clickable. Clicks need 'mouse'.
+
+==============================================================================
+13. Per-line overrides                                    *seamline-overrides*
+
+A line entry `{ name, hl = ..., priority = ..., shrink = ..., transition =
+..., on_click = ... }` overrides those fields for that line only; the value
+stays shared with every other line. A line entry's `hl` replaces the base
+style; with `force = true` it is merged over every chunk too, which dims an
+inactive window: >lua
+    local dim = { fg = '#7b88a1', bg = '#2e3440', force = true }
+    lines = {
+        { when = function(ctx) return not ctx.active end,
+          left = { { 'cwd', hl = dim } } },
+        { left = { 'mode', 'cwd' } },
+    }
+<
+==============================================================================
+                                                              *seamline-core*
+14. Core segments                                    *seamline-core-segments*
+
+`require('seamline.segments')` provides factories that return ordinary
+segment specifications. Their options are merged over the defaults; lists,
+such as `on`, are replaced whole. Any segment field may be overridden. >lua
+    local S = require 'seamline.segments'
+    segments = {
+        git = S.git { throttle = 2000 },
+        cursor = S.cursor { priority = 60 },
+    }
+<
+  mode{opts}         The mode's name, coloured per mode. Options: `names`
+                     and `colors`, merged over the defaults by mode and by
+                     name, and `fg`.
+  cwd{opts}          The window's working directory, folders shortened as
+                     width runs out.
+  file{opts}         The buffer's file name, shortened like `cwd`, with
+                     markers. Options: `modified` (` [+]`), `readonly`
+                     (` [RO]`), `noname` (`[No Name]`).
+  git{opts}          The branch, or `HEAD detached at <sha>`, read with
+                     `git` asynchronously, shared per directory, hidden
+                     outside a repository. Option: `icon`. Refreshes on
+                     |DirChanged|, |FocusGained|, |BufWritePost| and
+                     `User GitHead`.
+  diagnostics{opts}  Counts per severity, coloured by the `Diagnostic*`
+                     groups. Option: `labels`, four strings. Counts are
+                     clickable through handlers named `errors`, `warnings`,
+                     `info` and `hints`.
+  lsp{opts}          Language server progress with a spinner that ticks only
+                     while busy. Options: `frames`, `linger` (ms a message
+                     stays, 1000).
+  search{opts}       Current and total matches, in the current window.
+  macro{opts}        The register being recorded; hidden otherwise.
+  showcmd{opts}      A slot holding `%S`; set 'showcmdloc' to `statusline`.
+  cursor{opts}       A slot with line and virtual column, and the size of
+                     the selection in Visual mode.
+  percent{opts}      `%p` in four cells.
+
+==============================================================================
+15. Lua API                                                     *seamline-api*
+
+                                                       *seamline.invalidate()*
+require('seamline').invalidate({name}, {key})
+    Marks the value of segment {name} stale: the entry under {key}, such as a
+    buffer number for a buffer-scoped segment, or every entry without one.
+    Subject to the segment's `debounce` or `throttle`. Raises for an unknown
+    segment. Use it from other plugins or |User| autocmds.
+
+==============================================================================
+16. Health                                                   *seamline-health*
+
+`:checkhealth seamline` reports whether a configuration runs, the errors of
+a rejected `setup`, and every error stored since: failing providers, keys,
+renderers, styles, `when` predicates and click handlers.
+
+ vim:tw=78:ts=8:ft=help:norl:

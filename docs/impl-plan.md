@@ -1165,6 +1165,6 @@ These run against a repository created in the test process's temporary `HOME` wi
 
 ### Definition of Done
 
-- [ ] `:h seamline` documents every public field and function.
-- [ ] The `pending` list of `check-design-coverage` is empty.
-- [ ] `v0.1.0` is not tagged in this milestone; it follows the switch from galaxyline.
+- [x] `:h seamline` documents every public field and function.
+- [x] The `pending` list of `check-design-coverage` is empty.
+- [x] `v0.1.0` is not tagged in this milestone; it follows the switch from galaxyline.
