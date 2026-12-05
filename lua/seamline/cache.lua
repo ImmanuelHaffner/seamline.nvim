@@ -12,6 +12,8 @@ local M = {}
 ---@field style? table the segment's base style, its `hl` evaluated when the value was stored
 ---@field fitter? seamline.Fitter built from the stored value, cleared on store
 ---@field displayed? integer when a keyed entry was last displayed, for eviction
+---@field run? seamline.Run the state of an async entry's runs
+---@field shown? table<integer, any> the scope key under which each display record holds an async entry
 
 ---Entries under a custom `key` belong to no window or buffer, so each segment keeps at most this many.
 M.KEYED_LIMIT = 64
@@ -19,6 +21,16 @@ M.KEYED_LIMIT = 64
 local entries = {} ---@type table<string, table<any, seamline.Entry>>
 local keyed_counts = {} ---@type table<string, integer>
 local display_clock = 0
+
+local function noop(_) end
+local on_drop = noop ---@type fun(entry: seamline.Entry)
+
+---Sets the function called with every entry dropped or evicted, so its run can be cancelled; it may be called
+---during a draw. `nil` restores none.
+---@param fn? fun(entry: seamline.Entry)
+function M.set_on_drop(fn)
+    on_drop = fn or noop
+end
 
 ---The entry of `segment` under `key`, created empty on first use.
 ---@param segment string
@@ -59,6 +71,7 @@ function M.get_keyed(segment, key)
                 end
             end
             entries[segment][oldest.key] = nil
+            on_drop(oldest)
             count = count - 1
         end
         keyed_counts[segment] = count
@@ -99,8 +112,10 @@ end
 ---@param key any
 function M.drop(segment, key)
     local by_key = entries[segment]
-    if by_key then
+    local entry = by_key and by_key[key]
+    if entry then
         by_key[key] = nil
+        on_drop(entry)
     end
 end
 

@@ -868,8 +868,9 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] Fake providers from `H.fake_provider()` drive every async test; none spawns a process.
-- [ ] The draw path schedules runs but never starts one, verified by a spy on `provider` during `draw`.
+- [x] Fake providers from `H.fake_provider()` drive every async test; none spawns a process.
+  The one exception is the fast-context case, whose provider calls `done` from a `vim.uv` async handle instead.
+- [x] The draw path schedules runs but never starts one, verified by a spy on `provider` during `draw`.
 
 ---
 

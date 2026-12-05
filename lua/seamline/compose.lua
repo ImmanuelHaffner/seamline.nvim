@@ -67,8 +67,8 @@ local function lookup(segment, d)
     return cache.get(segment.name, context.scope_key(segment.scope, d)), ctx
 end
 
----Computes and stores an entry's value if it is empty, stale or volatile; async providers do not run yet, so
----their entries show the placeholder.
+---Computes and stores a synchronous entry's value if it is empty, stale or volatile. An async entry is drawn from
+---whatever it holds; its runs start outside the draw.
 ---@return seamline.Entry? entry nil: the segment failed
 local function evaluate(segment, entry, ctx)
     if segment.async then
@@ -82,17 +82,11 @@ local function evaluate(segment, entry, ctx)
         fail(segment, value)
         return nil
     end
-    local style = segment.hl
-    if type(style) == 'function' then
-        local ok_hl, result = pcall(style, value, ctx)
-        if not ok_hl or (result ~= nil and type(result) ~= 'table') then
-            fail(segment, ok_hl and 'hl must return a style table' or result)
-            return nil
-        end
-        style = result
+    local stored, err = scheduler.store(segment, entry, value, ctx)
+    if not stored then
+        fail(segment, err)
+        return nil
     end
-    cache.store(entry, value, style)
-    scheduler.stored(segment, entry)
     return entry
 end
 

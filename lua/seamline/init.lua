@@ -175,11 +175,14 @@ function M.draw()
             if not resolved_ok then
                 errors.report('draw', resolved)
                 memos[memo_key] = nil
+                scheduler.display(memo_key, {}, d, true)
                 return ''
             end
             ---@cast resolved seamline.Resolved
             local memo = memos[memo_key]
-            if resolved.memoable and hit(memo, i, d, resolved) then
+            local is_hit = resolved.memoable and hit(memo, i, d, resolved)
+            scheduler.display(memo_key, resolved.entries, d, not is_hit)
+            if is_hit then
                 debug.record(d.win, memo.spans)
                 drawn[d.win] = memo.str
                 schedule_collection()
@@ -216,6 +219,7 @@ function M.draw()
     end
     debug.record(d.win, nil)
     drawn[d.win] = nil
+    scheduler.display(vim.o.laststatus == 3 and 0 or d.win, {}, d, true)
     return ''
 end
 

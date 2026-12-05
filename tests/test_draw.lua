@@ -155,8 +155,7 @@ T['providers see exactly their scope context']['scope'] = function(scope, keys)
     end
 end
 
--- The example of the design's Concepts section, with stub providers. `git` is asynchronous, and async providers
--- do not run yet, so its entry stays empty and the segment hidden.
+-- The example of the design's Concepts section, with stub providers; `git`'s is asynchronous and delivers at once.
 local CONCEPTS = [[
     local function mode_name() return 'NORMAL' end
     local function mode_color(name) return name == 'NORMAL' and c.blue or c.green end
@@ -219,13 +218,16 @@ local CONCEPTS = [[
 
 T["the design's setup example draws"] = function()
     setup(CONCEPTS)
+    -- Lets the async git run started by the first draw deliver.
+    H.flush(child)
     eq(notes(), {})
     local line = H.line(child)
-    eq(line.names, { 'remote', 'cwd', 'mode', 'lsp', 'macro', 'search', 'cursor', 'percent' })
+    eq(line.names, { 'remote', 'cwd', 'mode', 'lsp', 'macro', 'git', 'search', 'cursor', 'percent' })
     eq({ line.texts.mode, line.texts.percent }, { ' NORMAL', ' 50% ' })
     eq(#line.cells, 80)
+    -- A new window in the same directory shares git's entry, so its branch shows at once.
     child.lua [[vim.cmd 'vnew' vim.bo.filetype = 'neo-tree']]
-    eq(H.line(child).names, { 'cwd' })
+    eq(H.line(child).names, { 'cwd', 'git' })
 end
 
 T['the example line shrinks and hides by priority'] = function()

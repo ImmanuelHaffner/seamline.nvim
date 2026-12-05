@@ -141,6 +141,42 @@ function H.settle(child)
     child.lua "require('tests.clock').settle()"
 end
 
+---Creates a fake async provider in the child, `_G.fakes[name].provider`, from `tests/fake.lua`.
+---@param name string
+function H.fake_provider(child, name)
+    child.lua("_G.fakes = _G.fakes or {} _G.fakes[...] = require('tests.fake').new()", { name })
+end
+
+---The calls of fake provider `name` so far, each `{ ctx, killed, in_draw }`.
+---@param name string
+---@return { ctx: table, killed: boolean, in_draw: boolean }[]
+function H.fake_calls(child, name)
+    return child.lua(
+        [[return vim.tbl_map(function(c)
+            return { ctx = c.ctx, killed = c.killed, in_draw = c.in_draw }
+        end, _G.fakes[...].calls)]],
+        { name }
+    )
+end
+
+---Completes call `i` of fake provider `name` with `value`, and settles.
+---@param name string
+---@param i integer
+---@param value any
+function H.complete(child, name, i, value)
+    child.lua('local name, i, value = ... _G.fakes[name].calls[i].done(value)', { name, i, value })
+    H.settle(child)
+end
+
+---Fails call `i` of fake provider `name` with `err`, and settles.
+---@param name string
+---@param i integer
+---@param err any
+function H.fail(child, name, i, err)
+    child.lua('local name, i, err = ... _G.fakes[name].calls[i].done(nil, err)', { name, i, err })
+    H.settle(child)
+end
+
 ---@class seamline.test.Line
 ---@field cells table[] from `H.cells`
 ---@field spans? seamline.Spans from `seamline.debug`; nil when the window drew no line

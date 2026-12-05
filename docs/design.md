@@ -438,6 +438,9 @@ A run receives the scope context of its entry, built from the scope key and live
 Reusing the context of the last draw instead would be wrong in exactly the cases that matter, because the events that invalidate a value are usually the ones that change its inputs.
 After `DirChanged`, the last draw's `cwd` is the directory just left: a git run started from it would report the old repository's branch, and since no invalidation arrives during that run, the entry would be marked fresh and the wrong branch would stay on screen until some unrelated event.
 The same holds for the draw-time path: the scheduled run builds its context when it starts, not when the draw scheduled it.
+An entry under a custom `key` has no scope key of its own, so its run takes the context of a statusline that displays it, and only of one whose context still derives the entry's key.
+After `DirChanged` the window's context derives the new directory, so the entry of the old one, though still displayed until the next draw, does not run with it: that would store the new repository's branch under the old directory.
+When no displaying statusline derives the key any more, the entry waits, stale, for the next draw that displays it.
 
 **One run at a time.**
 An entry has at most one run in flight, and a run waiting to be retried counts as in flight.
@@ -456,7 +459,7 @@ An entry that has a value is drawn from it, stale or not; an entry without one s
 Re-laying out a segment at another width, after a resize or because a neighbour appeared, only calls `fit` on the stored value; it neither waits for nor triggers the provider.
 
 **Failure and retries.**
-A run fails when the provider calls `done(nil, err)`, raises an error, or exceeds `timeout`; a timed-out run is cancelled through its handle, and a late `done` from it is ignored.
+A run fails when the provider calls `done(nil, err)`, raises an error, or exceeds `timeout`, or when the segment's `hl` function fails on the value it delivers; a timed-out run is cancelled through its handle, and a late `done` from it is ignored.
 A failure never touches the value on screen: the entry keeps its previous value, or keeps showing `placeholder` or nothing, and the error is recorded.
 
 A failed run is retried up to `retries` times, 2 by default, so an entry gives up after three failed attempts in a row.

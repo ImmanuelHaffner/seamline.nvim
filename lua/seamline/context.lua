@@ -53,6 +53,37 @@ function M.scope_ctx(scope, d)
     return { buf = d.buf, name = vim.api.nvim_buf_get_name(d.buf), filetype = d.filetype, buftype = d.buftype }
 end
 
+---A scope context built from live editor state for the scope key `key`, as a run or a click needs it outside any
+---draw; nil when the window, buffer or tab no longer exists.
+---@param scope 'global'|'tab'|'win'|'buf'
+---@param key any an integer ID, or `true` for global
+---@return table?
+function M.live_scope_ctx(scope, key)
+    if scope == 'global' then
+        return { cwd = vim.fn.getcwd(-1, -1) }
+    elseif scope == 'tab' then
+        if not vim.api.nvim_tabpage_is_valid(key) then
+            return nil
+        end
+        return { tab = key, cwd = vim.fn.getcwd(-1, tabnr(key)) }
+    elseif scope == 'win' then
+        if not vim.api.nvim_win_is_valid(key) then
+            return nil
+        end
+        local tab = vim.api.nvim_win_get_tabpage(key)
+        return { win = key, tab = tab, cwd = vim.fn.getcwd(key, tabnr(tab)) }
+    end
+    if not vim.api.nvim_buf_is_valid(key) then
+        return nil
+    end
+    return {
+        buf = key,
+        name = vim.api.nvim_buf_get_name(key),
+        filetype = vim.bo[key].filetype,
+        buftype = vim.bo[key].buftype,
+    }
+end
+
 ---The key a value of that scope is cached under by default: the window, buffer or tab ID, or `true` for global.
 ---@param scope 'global'|'tab'|'win'|'buf'
 ---@param d seamline.DrawCtx

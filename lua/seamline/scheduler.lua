@@ -1,8 +1,9 @@
--- Turns events and timers into invalidations of cache entries, rate-limited per key, coalesces the redraws they
--- request, and drops the entries of closed windows, wiped buffers and closed tabs.
+-- Turns events and timers into invalidations of cache entries, rate-limited per key, runs async providers, coalesces
+-- the redraws they request, and drops the entries of closed windows, wiped buffers and closed tabs.
 
 local cache = require 'seamline.cache'
 local clock = require 'seamline.clock'
+local context = require 'seamline.context'
 local debug = require 'seamline.debug'
 local errors = require 'seamline.errors'
 
@@ -58,6 +59,25 @@ local intervals = {}
 -- The interval a function `every` last gave each entry, by segment and key.
 local entry_intervals = {} ---@type table<string, table<any, integer>>
 
+---The run state of an async entry. Whether it is fresh, stale or empty is the entry's own `stale` and `has_value`.
+---@class seamline.Run
+---@field state 'idle'|'running'|'backoff'|'failed'
+---@field invalidations integer invalidations since the current run started
+---@field handle? { kill: fun(self: any, signal: integer) }|fun() what the provider returned, to cancel it
+---@field token? table identifies the run in flight; a `done` of any other is ignored
+---@field timer? seamline.Timer the run's timeout
+---@field scheduled? boolean a draw scheduled a start that has not happened yet
+---@field attempt integer
+
+-- Runs in flight, so teardown can cancel them.
+local inflight = {} ---@type table<seamline.Run, true>
+-- Display records: the async entries each drawn statusline displays, per window or `0` under laststatus=3.
+local records = {} ---@type table<integer, seamline.Entry[]>
+
+local function redraw_for(segment, key)
+    M.request_redraw(not (segment.scope == 'win' and not segment.key and key == vim.api.nvim_get_current_win()))
+end
+
 ---Requests a redraw of the statusline in the next tick, coalescing every request of this one. `all` asks for every
 ---window's statusline, not only the current one's.
 ---@param all boolean
@@ -78,16 +98,182 @@ function M.request_redraw(all)
     end)
 end
 
+local function run_of(entry)
+    local run = entry.run
+    if not run then
+        run = { state = 'idle', invalidations = 0, attempt = 0 }
+        entry.run = run
+    end
+    return run
+end
+
+local function is_displayed(entry)
+    return entry.shown ~= nil and next(entry.shown) ~= nil
+end
+
+---Whether `entry` is still the cache's entry under its key, rather than one dropped since.
+local function is_current(entry)
+    return cache.entries(entry.segment)[entry.key] == entry
+end
+
+---Ends the run in flight without cancelling it.
+local function finish(run)
+    if run.timer then
+        run.timer:close()
+    end
+    run.token, run.timer, run.handle = nil, nil, nil
+    inflight[run] = nil
+end
+
+---Ends the run in flight and cancels it through its handle.
+local function cancel(run)
+    local handle = run.handle
+    finish(run)
+    if type(handle) == 'function' then
+        pcall(handle)
+    elseif type(handle) == 'table' and type(handle.kill) == 'function' then
+        pcall(handle.kill, handle, 15)
+    end
+end
+
+---The scope context a run of `entry` receives, built from live editor state. A keyed entry takes it from a
+---statusline that displays it, the one in `preferred` first, and only from one whose context still derives the
+---entry's key, since a context deriving another key describes another entry's inputs. nil: none does.
+local function run_ctx(segment, entry, preferred)
+    if not segment.key then
+        return context.live_scope_ctx(segment.scope, entry.key)
+    end
+    local candidates = { preferred }
+    for _, scope_key in pairs(entry.shown or {}) do
+        candidates[#candidates + 1] = scope_key
+    end
+    for _, scope_key in pairs(candidates) do
+        local ctx = context.live_scope_ctx(segment.scope, scope_key)
+        if ctx then
+            local ok, key = pcall(segment.key, ctx)
+            if ok and key == entry.key then
+                return ctx
+            end
+        end
+    end
+end
+
+local start
+
+---After a run of `entry` ended: an invalidation during it means its inputs changed, so the next run starts at once
+---if the entry is displayed, or waits for the draw that displays it.
+local function after_run(segment, entry, run)
+    if run.invalidations > 0 then
+        entry.stale = true
+        run.state = 'idle'
+        if is_displayed(entry) then
+            start(segment, entry)
+        end
+    end
+end
+
+local function failed(segment, entry, run, err)
+    finish(run)
+    errors.report('segment ' .. segment.name, err)
+    run.state = 'failed'
+    after_run(segment, entry, run)
+end
+
+local function delivered(segment, entry, run, value, ctx)
+    finish(run)
+    local ok, err = M.store(segment, entry, value, ctx)
+    if not ok then
+        run.state = 'failed'
+        errors.report('segment ' .. segment.name, err)
+        after_run(segment, entry, run)
+        return
+    end
+    redraw_for(segment, entry.key)
+    run.state = 'idle'
+    after_run(segment, entry, run)
+end
+
+---Starts a run of `entry` unless one is in flight, with the scope context built now. Never call it from a draw.
+---@param preferred? any the scope key of the statusline that asked for the run
+start = function(segment, entry, preferred)
+    local run = run_of(entry)
+    if run.state == 'running' or run.state == 'backoff' then
+        return
+    end
+    local ctx = run_ctx(segment, entry, preferred)
+    if not ctx then
+        run.state = 'idle'
+        return
+    end
+    local token, started_in = {}, epoch
+    run.state, run.invalidations, run.token = 'running', 0, token
+    inflight[run] = true
+    local function done(value, err)
+        -- May be called from a fast-event context, where nothing but scheduling is safe.
+        vim.schedule(function()
+            if started_in ~= epoch or run.token ~= token or not is_current(entry) then
+                return
+            end
+            if err ~= nil then
+                failed(segment, entry, run, err)
+            else
+                delivered(segment, entry, run, value, ctx)
+            end
+        end)
+    end
+    run.timer = clock.timer()
+    run.timer:start(segment.timeout, 0, function()
+        if run.token == token then
+            cancel(run)
+            failed(segment, entry, run, ('timed out after %d ms'):format(segment.timeout))
+        end
+    end)
+    local ok, handle = pcall(segment.provider, ctx, done)
+    if run.token ~= token then
+        return
+    end
+    if ok then
+        run.handle = handle
+    else
+        failed(segment, entry, run, handle)
+    end
+end
+
+---Marks an async entry stale; a run in flight only learns that its result is outdated, and an entry otherwise starts
+---a run at once if it is displayed.
+local function invalidate_async(segment, entry)
+    local run = run_of(entry)
+    cache.mark_stale(entry, true)
+    if run.state == 'running' then
+        run.invalidations = run.invalidations + 1
+    elseif run.state ~= 'backoff' then
+        run.state = 'idle'
+        if is_displayed(entry) then
+            start(segment, entry)
+        end
+    end
+end
+
 ---Marks entries of segment `name` stale: the one under `key`, or every one without a key. A synchronous change
----requests a redraw; an async one waits for its run.
+---requests a redraw; an async entry starts a run if it is displayed, which requests one when it stores its value.
 ---@param name string a configured segment
 ---@param key any
 function M.invalidate(name, key)
     local segment = segments[name]
+    if segment.async then
+        if key == nil then
+            for _, entry in pairs(cache.entries(name)) do
+                invalidate_async(segment, entry)
+            end
+        elseif cache.entries(name)[key] then
+            invalidate_async(segment, cache.entries(name)[key])
+        end
+        return
+    end
     local changed = false
     local function mark(entry)
         if entry and not entry.stale then
-            cache.mark_stale(entry, segment.async)
+            cache.mark_stale(entry)
             changed = true
         end
     end
@@ -98,9 +284,8 @@ function M.invalidate(name, key)
     else
         mark(cache.entries(name)[key])
     end
-    if changed and not segment.async then
-        local current_win = segment.scope == 'win' and key == vim.api.nvim_get_current_win()
-        M.request_redraw(not current_win)
+    if changed then
+        redraw_for(segment, key)
     end
 end
 
@@ -221,10 +406,8 @@ function M.set_interval(name, key, ms)
     end
 end
 
----Called whenever `entry` stores a value: evaluates a function `every` on it, which sets the entry's interval.
----@param segment seamline.Segment
----@param entry seamline.Entry
-function M.stored(segment, entry)
+---Evaluates a function `every` on the value `entry` just stored, which sets the entry's interval.
+local function every_after_store(segment, entry)
     local every = segment.every
     if type(every) ~= 'function' then
         return
@@ -235,6 +418,83 @@ function M.stored(segment, entry)
         ms = nil
     end
     M.set_interval(segment.name, entry.key, ms)
+end
+
+---Stores a provider's value in `entry`, with the segment's base style evaluated from it, and evaluates a function
+---`every`. Fails, storing nothing, when an `hl` function fails.
+---@param segment seamline.Segment
+---@param entry seamline.Entry
+---@param value any
+---@param ctx table the scope context the value was computed in
+---@return boolean ok
+---@return any err
+function M.store(segment, entry, value, ctx)
+    local style = segment.hl
+    if type(style) == 'function' then
+        local ok, result = pcall(style, value, ctx)
+        if not ok or (result ~= nil and type(result) ~= 'table') then
+            return false, ok and 'hl must return a style table' or result
+        end
+        style = result
+    end
+    cache.store(entry, value, style)
+    every_after_store(segment, entry)
+    return true
+end
+
+---Records what a draw of the statusline `record_key` displays, and schedules a run for each async entry it finds
+---stale or empty with no run in flight. `replace` replaces the statusline's record, which a memo hit leaves as it is.
+---@param record_key integer the window, or `0` under laststatus=3
+---@param entries (seamline.Entry|false)[]
+---@param d seamline.DrawCtx
+---@param replace boolean
+function M.display(record_key, entries, d, replace)
+    local new = replace and {} or nil
+    for _, entry in ipairs(entries) do
+        local segment = entry and segments[entry.segment]
+        if segment and segment.async then
+            ---@cast entry seamline.Entry
+            local scope_key = context.scope_key(segment.scope, d)
+            if new then
+                new[#new + 1] = entry
+                entry.shown = entry.shown or {}
+            end
+            local run = run_of(entry)
+            if run.state == 'idle' and (entry.stale or not entry.has_value) and not run.scheduled then
+                run.scheduled = true
+                local scheduled_in = epoch
+                vim.schedule(function()
+                    run.scheduled = false
+                    if scheduled_in == epoch and is_current(entry) and (entry.stale or not entry.has_value) then
+                        start(segment, entry, scope_key)
+                    end
+                end)
+            end
+            if new then
+                -- Set after the old record is cleared below; remember the key meanwhile.
+                new[entry] = scope_key
+            end
+        end
+    end
+    if not new then
+        return
+    end
+    for _, entry in ipairs(records[record_key] or {}) do
+        entry.shown[record_key] = nil
+    end
+    for _, entry in ipairs(new) do
+        entry.shown[record_key] = new[entry]
+    end
+    records[record_key] = #new > 0 and new or nil
+end
+
+---Forgets the display record of a statusline that no longer exists.
+---@param record_key integer
+function M.forget(record_key)
+    for _, entry in ipairs(records[record_key] or {}) do
+        entry.shown[record_key] = nil
+    end
+    records[record_key] = nil
 end
 
 ---The key an event invalidates by default, or `nil` for every entry.
@@ -274,6 +534,15 @@ end
 ---@param group integer
 function M.setup(config, group)
     segments = config.segments
+    cache.set_on_drop(function(entry)
+        local run = entry.run
+        if run and run.token then
+            -- Eviction happens during a draw, where cancelling a process is not safe.
+            vim.schedule(function()
+                cancel(run)
+            end)
+        end
+    end)
     for name, segment in pairs(segments) do
         if type(segment.every) == 'number' then
             interval(segment.every).all[name] = true
@@ -309,6 +578,7 @@ function M.setup(config, group)
                 return key == win
             end)
             debug.record(win, nil)
+            M.forget(win)
         end,
     })
     vim.api.nvim_create_autocmd('BufWipeout', {
@@ -331,8 +601,12 @@ function M.setup(config, group)
     })
 end
 
----Forgets the configuration and stops every timer; a redraw or invalidation scheduled before is dropped.
+---Forgets the configuration, stops every timer and cancels every run in flight; a redraw or invalidation scheduled
+---before is dropped.
 function M.reset()
+    for run in pairs(inflight) do
+        cancel(run)
+    end
     for _, by_key in pairs(limits) do
         for _, state in pairs(by_key) do
             state.timer:close()
@@ -341,7 +615,8 @@ function M.reset()
     for _, iv in pairs(intervals) do
         iv.timer:close()
     end
-    segments, limits, intervals, entry_intervals = {}, {}, {}, {}
+    segments, limits, intervals, entry_intervals, inflight, records = {}, {}, {}, {}, {}, {}
+    cache.set_on_drop(nil)
     redraw_pending, redraw_all = false, false
     epoch = epoch + 1
 end
