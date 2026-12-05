@@ -50,7 +50,7 @@ T['the runner reports a failing file'] = function()
 end
 
 T['the runner kills a hung file'] = function()
-    local res = run_fixture('fixture_hang.lua', { TIMEOUT = '2' })
+    local res = run_fixture('fixture_hang.lua', { TIMEOUT = '1' })
     expect.no_equality(res.code, 0)
     expect.equality(res.seconds < 5, true, { fail_reason = ('took %.1fs'):format(res.seconds) })
     H.expect_contains(res.stdout, 'HUNG   ' .. res.file)

@@ -1111,7 +1111,7 @@ These run against a repository created in the test process's temporary `HOME` wi
 
 ### Definition of Done
 
-- [ ] `git` tests pass on Linux and macOS CI.
+- [x] `git` tests pass on Linux and macOS CI.
 
 ---
 
