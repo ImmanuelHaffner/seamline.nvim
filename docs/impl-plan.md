@@ -1035,8 +1035,9 @@ These drive clicks with `nvim_input_mouse` on the statusline row of a headless c
 
 ### Definition of Done
 
-- [ ] `make check-design-coverage` passes on the repository, with tests declaring every section implemented so far.
-- [ ] Sections whose milestones are still pending are listed in the script as `pending` until they land, so the check can pass now and tightens as milestones complete; the list is empty by M21.
+- [x] `make check-design-coverage` passes on the repository, with tests declaring every section implemented so far.
+- [x] Sections whose milestones are still pending are listed in the script as `pending` until they land, so the check can pass now and tightens as milestones complete; the list is empty by M21.
+  Pending now: *Core segments* (M18, M19) and *Testing and performance* (M20).
 
 ---
 

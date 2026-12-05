@@ -64,3 +64,20 @@ jobs:
           curl -sSfL "https://github.com/LuaLS/lua-language-server/releases/download/${LUALS_VERSION}/lua-language-server-${LUALS_VERSION}-linux-x64.tar.gz" | tar xz -C "$dir"
           echo "$dir/bin" >> "$GITHUB_PATH"
       - run: make typecheck
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: stable
+      - name: Pinned dependency revisions
+        id: deps
+        run: echo "mini_test=$(sed -n 's/^MINI_TEST_REV := //p' Makefile)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: deps
+          key: deps-mini.test-${{ steps.deps.outputs.mini_test }}
+      - run: make check-design-coverage

@@ -9,7 +9,7 @@ LUA_DIRS := $(wildcard lua tests scripts bench)
 # Empty when unset; scripts/test.sh applies the defaults.
 export FILES TIMEOUT SEED UPDATE_SCREENSHOTS NVIM_BIN
 
-.PHONY: deps test format format-check typecheck
+.PHONY: deps test check-design-coverage format format-check typecheck
 
 deps:
 	@if [ "$$(git -C deps/mini.test rev-parse HEAD 2>/dev/null | cut -c1-12)" != "$(MINI_TEST_REV)" ]; then \
@@ -20,6 +20,9 @@ deps:
 
 test: deps
 	@sh scripts/test.sh
+
+check-design-coverage: deps
+	@$(NVIM_BIN) --clean -l scripts/check_design_coverage.lua
 
 format:
 	$(STYLUA) $(LUA_DIRS)

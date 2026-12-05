@@ -3,7 +3,10 @@ local H = require 'tests.helpers'
 local eq = MiniTest.expect.equality
 
 local child = H.new_child()
-local T = H.new_set({ 'Pipeline/Async providers', 'Pipeline/Draw', 'Errors' }, { hooks = H.child_hooks(child) })
+local T = H.new_set(
+    { 'Pipeline', 'Pipeline/Async providers', 'Pipeline/Draw', 'Errors' },
+    { hooks = H.child_hooks(child) }
+)
 
 -- Every case runs on the virtual clock with segment `x` backed by the fake provider `_G.fakes.x`, and `_G.in_draw`
 -- set while seamline draws. `_G.notes` records notifications. With laststatus=0 Neovim draws no statusline of its
