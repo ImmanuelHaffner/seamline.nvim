@@ -21,12 +21,11 @@ local function notify(source, message)
     end)
 end
 
----Records an error of `source`; the first one of each source is notified, later ones only stored, unless
----`always` asks for a notification every time.
+---Records an error of `source` for `:checkhealth seamline` without notifying, as for a failure a retry may recover.
 ---@param source string
 ---@param err any
----@param always? boolean
-function M.report(source, err, always)
+---@return string message
+function M.store(source, err)
     local message = tostring(err)
     local entry = stored[source]
     if entry then
@@ -35,6 +34,16 @@ function M.report(source, err, always)
         stored[source] = { source = source, message = message, time = clock.time(), count = 1 }
         order[#order + 1] = source
     end
+    return message
+end
+
+---Records an error of `source`; the first one of each source is notified, later ones only stored, unless
+---`always` asks for a notification every time.
+---@param source string
+---@param err any
+---@param always? boolean
+function M.report(source, err, always)
+    local message = M.store(source, err)
     if always or not notified[source] then
         notified[source] = true
         notify(source, message)

@@ -902,7 +902,7 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] Every *Backoff* and *Failed* edge of the state diagram has a case.
+- [x] Every *Backoff* and *Failed* edge of the state diagram has a case.
 
 ---
 

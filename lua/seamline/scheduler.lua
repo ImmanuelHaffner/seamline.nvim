@@ -161,49 +161,78 @@ end
 local start
 
 ---After a run of `entry` ended: an invalidation during it means its inputs changed, so the next run starts at once
----if the entry is displayed, or waits for the draw that displays it.
+---with a full set of attempts if the entry is displayed, or waits for the draw that displays it.
+---@return boolean invalidated
 local function after_run(segment, entry, run)
-    if run.invalidations > 0 then
-        entry.stale = true
-        run.state = 'idle'
-        if is_displayed(entry) then
-            start(segment, entry)
-        end
+    if run.invalidations == 0 then
+        return false
     end
+    entry.stale = true
+    run.state, run.attempt = 'idle', 0
+    if is_displayed(entry) then
+        start(segment, entry)
+    end
+    return true
 end
 
+---A failed run is retried after a doubling delay while attempts remain; then the entry gives up, which is the one
+---failure that notifies. An invalidation during the failing run starts over instead.
 local function failed(segment, entry, run, err)
     finish(run)
-    errors.report('segment ' .. segment.name, err)
-    run.state = 'failed'
-    after_run(segment, entry, run)
+    local source = 'segment ' .. segment.name
+    if after_run(segment, entry, run) then
+        errors.store(source, err)
+        return
+    end
+    run.attempt = run.attempt + 1
+    if run.attempt > segment.retries then
+        run.state, run.attempt = 'failed', 0
+        errors.report(source, err)
+        return
+    end
+    errors.store(source, err)
+    run.state = 'backoff'
+    -- Counted as in flight, so teardown and drops close the delay.
+    inflight[run] = true
+    local delay = segment.retry_delay * 2 ^ (run.attempt - 1)
+    local timer = clock.timer()
+    run.timer = timer
+    timer:start(delay, 0, function()
+        if run.timer ~= timer or not is_current(entry) then
+            return
+        end
+        finish(run)
+        run.state = 'idle'
+        if not (is_displayed(entry) and start(segment, entry)) then
+            run.attempt = 0
+        end
+    end)
 end
 
 local function delivered(segment, entry, run, value, ctx)
     finish(run)
     local ok, err = M.store(segment, entry, value, ctx)
     if not ok then
-        run.state = 'failed'
-        errors.report('segment ' .. segment.name, err)
-        after_run(segment, entry, run)
+        failed(segment, entry, run, err)
         return
     end
     redraw_for(segment, entry.key)
-    run.state = 'idle'
+    run.state, run.attempt = 'idle', 0
     after_run(segment, entry, run)
 end
 
 ---Starts a run of `entry` unless one is in flight, with the scope context built now. Never call it from a draw.
 ---@param preferred? any the scope key of the statusline that asked for the run
+---@return boolean started false: a run is in flight, or no statusline that displays the entry can give it a context
 start = function(segment, entry, preferred)
     local run = run_of(entry)
     if run.state == 'running' or run.state == 'backoff' then
-        return
+        return false
     end
     local ctx = run_ctx(segment, entry, preferred)
     if not ctx then
         run.state = 'idle'
-        return
+        return false
     end
     local token, started_in = {}, epoch
     run.state, run.invalidations, run.token = 'running', 0, token
@@ -230,27 +259,32 @@ start = function(segment, entry, preferred)
     end)
     local ok, handle = pcall(segment.provider, ctx, done)
     if run.token ~= token then
-        return
+        return true
     end
     if ok then
         run.handle = handle
     else
         failed(segment, entry, run, handle)
     end
+    return true
 end
 
----Marks an async entry stale; a run in flight only learns that its result is outdated, and an entry otherwise starts
----a run at once if it is displayed.
+---Marks an async entry stale; a run in flight only learns that its result is outdated. Otherwise, after cutting a
+---retry delay short with a full set of attempts, the entry starts a run at once if it is displayed.
 local function invalidate_async(segment, entry)
     local run = run_of(entry)
     cache.mark_stale(entry, true)
     if run.state == 'running' then
         run.invalidations = run.invalidations + 1
-    elseif run.state ~= 'backoff' then
-        run.state = 'idle'
-        if is_displayed(entry) then
-            start(segment, entry)
-        end
+        return
+    end
+    if run.state == 'backoff' then
+        finish(run)
+        run.attempt = 0
+    end
+    run.state = 'idle'
+    if is_displayed(entry) then
+        start(segment, entry)
     end
 end
 
@@ -536,7 +570,7 @@ function M.setup(config, group)
     segments = config.segments
     cache.set_on_drop(function(entry)
         local run = entry.run
-        if run and run.token then
+        if run and inflight[run] then
             -- Eviction happens during a draw, where cancelling a process is not safe.
             vim.schedule(function()
                 cancel(run)
