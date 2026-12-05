@@ -40,7 +40,7 @@ local M = {}
 ---@field width? integer
 ---@field align 'left'|'right'
 ---@field on_click? function|table<string, function>
----@field volatile boolean neither `on` nor `every`: recomputed on every draw
+---@field volatile boolean neither `on` nor `every` given: recomputed on every draw
 
 ---Fields a line entry overrides; `nil` where it keeps the segment's.
 ---@class seamline.Overrides
@@ -432,7 +432,8 @@ local function normalize_segment(errs, path, name, raw)
         width = raw.width,
         align = raw.align or 'left',
         on_click = type(raw.on_click) == 'table' and vim.deepcopy(raw.on_click) or raw.on_click,
-        volatile = #on == 0 and raw.every == nil,
+        -- An explicit empty `on` declares a constant value; only leaving out both fields makes a segment volatile.
+        volatile = raw.on == nil and raw.every == nil,
     }
 end
 

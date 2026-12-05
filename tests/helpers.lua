@@ -27,6 +27,25 @@ function H.child_hooks(child)
     }
 end
 
+---The latest stable Neovim release the golden references were taken with; golden cases also run on it unasked.
+H.GOLDEN_VERSION = '0.12.7'
+
+---Skips the current case unless golden cases are asked for with `GOLDEN=1`, or the Neovim running the suite is
+---`H.GOLDEN_VERSION`: a screenshot captures Neovim's own rendering, which may change between releases.
+function H.skip_unless_golden()
+    local v = vim.version()
+    local version = ('%d.%d.%d'):format(v.major, v.minor, v.patch)
+    if vim.env.GOLDEN ~= '1' and version ~= H.GOLDEN_VERSION then
+        MiniTest.skip(('golden cases run on Neovim %s or with GOLDEN=1'):format(H.GOLDEN_VERSION))
+    end
+end
+
+---Compares the child's screen with the case's reference under `tests/screenshots/`, writing it when missing or
+---when `UPDATE_SCREENSHOTS=1`.
+function H.expect_screenshot(child)
+    MiniTest.expect.reference_screenshot(child.get_screenshot(), nil, { force = vim.env.UPDATE_SCREENSHOTS == '1' })
+end
+
 ---Returns the entries of a 'runtimepath' value that lie under none of `roots`, comparing resolved paths.
 ---@param rtp string
 ---@param roots string[]

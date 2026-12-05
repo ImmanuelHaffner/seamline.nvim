@@ -153,6 +153,8 @@ lines = {
 A segment with neither `on` nor `every` is **volatile**: its provider runs on every draw, and unless it is a slot, a line containing it skips the draw memo (see **Draw**).
 Volatility is an escape hatch for data that changes without any event to announce it, and is rarely needed.
 The cursor position, the obvious candidate, is not volatile: it declares `scope = 'win'` and `on = { 'CursorMoved', 'CursorMovedI', 'ModeChanged' }`, which is what the core `cursor` segment does (see **Core segments**).
+The opposite is a **constant** segment, which sets `on = {}`: its value is computed once per key and never invalidated.
+That suits content Neovim evaluates itself whenever it draws, such as `%p` or `%S`, which changes on screen without seamline drawing anything.
 
 A value of `nil` or `false` hides the segment, and so does content that is `nil`, `false`, `''`, or a list whose chunks are all empty.
 Visibility is therefore part of the cached result, and there is no separate `condition` that would run on every draw.

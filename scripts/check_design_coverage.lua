@@ -22,7 +22,6 @@ local EXEMPT = {
 
 -- Sections whose implementation has not landed yet; the list shrinks to nothing as it does.
 local PENDING = {
-    ['Core segments'] = true,
     ['Testing and performance'] = true,
 }
 if arg[1] then

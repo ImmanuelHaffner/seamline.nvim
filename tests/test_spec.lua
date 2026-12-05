@@ -82,6 +82,13 @@ T['segments with on or every are not volatile'] = function()
     eq({ c.segments.a.volatile, c.segments.b.volatile }, { false, false })
 end
 
+T['an empty on declares a constant, not a volatile segment'] = function()
+    local c = normalize(config(function(o)
+        o.segments.x.on = {}
+    end))
+    eq({ c.segments.x.volatile, c.segments.x.on }, { false, {} })
+end
+
 T['volatile is derived, never accepted'] = function()
     eq(
         errors_of(config(function(o)

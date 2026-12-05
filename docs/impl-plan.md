@@ -1079,8 +1079,8 @@ These drive clicks with `nvim_input_mouse` on the statusline row of a headless c
 
 ### Definition of Done
 
-- [ ] Every row of the core segment table except `git` has a factory and tests.
-- [ ] References are committed under `tests/screenshots/`.
+- [x] Every row of the core segment table except `git` has a factory and tests.
+- [x] References are committed under `tests/screenshots/`.
 
 ---
 
