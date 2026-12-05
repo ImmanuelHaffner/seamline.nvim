@@ -1,7 +1,13 @@
--- The line the benchmarks draw: fifteen segments built from the core library, with fake values in place of the
--- editor state they read, so a measurement depends only on seamline's own work.
+-- The baseline line the budgets are measured on: fifteen segments built from the core library, with fake values in
+-- place of the editor state they read, so a measurement depends only on seamline's own work.
+--
+-- The line is pinned. Numbers recorded in commits and pull requests are only comparable while it stays the same, so
+-- a change to it, however small, bumps `M.VERSION`, which every report prints, and is a commit of its own.
 
 local M = {}
+
+M.NAME = 'core-15'
+M.VERSION = 1
 
 -- Wide enough for every segment at its natural width, 199 cells, so the wide scenarios measure no shedding.
 M.COLUMNS = 200

@@ -77,6 +77,24 @@ T['every scenario exercises its path'] = function()
     eq(exercise('Narrow layout').solve, 3)
 end
 
+T['the rich line draws seamless, and a cursor move lays it out again'] = function()
+    child.lua(
+        [[
+        vim.g.seamline_bench_no_main = true
+        _G.notes = {}
+        vim.notify = function(msg, level) table.insert(_G.notes, { msg = msg, level = level }) end
+        _G.bench = dofile(...)
+        _G.scenarios = {}
+        for _, s in ipairs(_G.bench.rich_scenarios()) do _G.scenarios[s.name] = s end
+    ]],
+        { H.root .. '/bench/run.lua' }
+    )
+    eq(child.lua_get '_G.notes', {})
+    eq(#H.line(child).names, 13)
+    eq(exercise 'Rich memo hit', { solve = 0, slot = 0 })
+    eq(exercise('Rich cursor move').solve, 3)
+end
+
 T['the narrow scenario sheds and refills'] = function()
     load()
     local widths = child.lua [[

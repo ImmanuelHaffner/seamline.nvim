@@ -155,7 +155,9 @@ Nightly builds are not tested: their regressions are Neovim's to fix, and failur
 
 ## Benchmarks
 
-`make bench` measures the design's performance budgets on a fixed line of fifteen segments built from the core segments with fake values, at a fixed width, in a hermetic headless Neovim set up like a test process.
+`make bench` measures two pinned lines in a hermetic headless Neovim set up like a test process, both with fake values so a measurement depends only on seamline's own work.
+
+The baseline, `bench/line.lua`, is fifteen segments built from the core segments at a width that fits them all, and it is the line the design's budgets are held to:
 
 | Scenario | Measures |
 |---|---|
@@ -163,12 +165,18 @@ Nightly builds are not tested: their regressions are Neovim's to fix, and failur
 | Slot splice | A draw after the cursor slot's value changed |
 | Full draw | A draw after a non-slot value changed: `fit`, layout, transitions, concatenation |
 | Layout | `seamline.layout` alone on the same line, isolating it from rendering |
-| Narrow layout | Layout at a budget that sheds and refills at three levels |
+| Narrow layout | Layout at a budget that sheds and refills at several levels |
 
-Each scenario is warmed up, then timed over many iterations in batches; the report gives the median and 95th percentile per operation in microseconds, the budget, and whether it is met, followed by the Neovim version, the LuaJIT version and the CPU model.
-`make bench` exits non-zero when a median exceeds its budget.
+The rich line, `bench/rich.lua`, is modelled on a real configuration: two lines chosen by `when`, `hl` functions, a slot, an adaptive breadcrumb of styled chunks, a custom transition, and several segments that change on every cursor move.
+Its scenarios, *Rich memo hit*, *Rich cursor move* and *Rich narrow layout*, have no budgets: they show what a realistic line costs, so a change that makes it markedly slower is noticed, but a richer line is allowed to take longer than the baseline.
 
-`make bench-compare BASE=<ref>` checks `<ref>` out into a temporary worktree, runs both, and prints one Markdown table with the base, the change and the difference per scenario, ready to paste into a pull request.
+Both lines are pinned, because numbers recorded in commits are only comparable while the lines stay the same.
+Each has a name and a version that every report prints; a change to a line, however small, bumps its version and is a commit of its own.
+
+Each scenario is warmed up, then timed over many iterations; the report gives the median and 95th percentile per operation in microseconds, the budget, and whether it is met, followed by the lines' names and versions, the Neovim version, the LuaJIT version and the CPU model.
+`make bench` exits non-zero when a median of the baseline exceeds its budget.
+
+`make bench-compare BASE=<ref>` checks `<ref>` out into a temporary worktree and measures it and the working tree with the working tree's harness and lines, so only seamline's own code differs, and prints one Markdown table with the base, the change and the difference per scenario, ready to paste into a pull request.
 
 Benchmarks run locally, not in CI: shared runners are too noisy to measure microseconds, and the numbers are meant to be compared on one machine, before and after a change.
 The obligation to report them is a review rule; see `AGENTS.md`.

@@ -732,7 +732,7 @@ The library doubles as the reference for writing segments: each one exercises a 
 
 Every behaviour this document describes is covered by hermetic tests, run locally and on GitHub Actions; `docs/testing.md` designs the harness, the test layers and the CI workflow.
 
-Performance has explicit budgets, for a line of 15 segments:
+Performance has explicit budgets, measured on a pinned baseline line of 15 segments from the core library:
 
 | Operation | Budget |
 |---|---|
@@ -740,7 +740,10 @@ Performance has explicit budgets, for a line of 15 segments:
 | Slot splice | 10 µs |
 | Full draw from cached values: `fit`, layout, transitions, concatenation | 50 µs |
 
-`make bench` measures them on a developer machine and fails when a median exceeds its budget.
+The budgets hold for that simple line, not for every configuration.
+A richer line, with more segments, several `when` predicates, `key` functions, costly `fit` functions or segments that change on every cursor move, takes longer, and that is accepted: such lines are measured to watch their cost, not held to the budgets.
+
+`make bench` measures them on a developer machine and fails when a median of the baseline exceeds its budget.
 It is not part of CI, whose shared runners are too noisy to measure microseconds; changes to the draw path report its numbers for review instead.
 
 ## Documentation and releases
