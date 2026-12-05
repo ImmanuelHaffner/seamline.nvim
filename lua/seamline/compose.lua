@@ -6,6 +6,7 @@ local errors = require 'seamline.errors'
 local hl = require 'seamline.hl'
 local layout = require 'seamline.layout'
 local render = require 'seamline.render'
+local scheduler = require 'seamline.scheduler'
 local transition = require 'seamline.transition'
 
 local M = {}
@@ -73,8 +74,7 @@ local function evaluate(segment, entry, ctx)
     if segment.async then
         return entry
     end
-    -- Timed refresh does not exist yet, so a segment with `every` is recomputed on every draw, like a volatile one.
-    if entry.has_value and not entry.stale and not segment.volatile and segment.every == nil then
+    if entry.has_value and not entry.stale and not segment.volatile then
         return entry
     end
     local ok, value = pcall(segment.provider, ctx)
@@ -92,6 +92,7 @@ local function evaluate(segment, entry, ctx)
         style = result
     end
     cache.store(entry, value, style)
+    scheduler.stored(segment, entry)
     return entry
 end
 
@@ -166,7 +167,7 @@ end
 ---@class seamline.Resolved
 ---@field entries (seamline.Entry|false)[] false: the segment's key failed
 ---@field ctxs table[] the scope context of each
----@field memoable boolean no segment is volatile or recomputed on every draw, and every key succeeded
+---@field memoable boolean no segment is volatile, and every key succeeded
 
 ---Resolves each segment of `line` to its entry for the window `d` describes; runs only `key` functions.
 ---@param line seamline.Line
@@ -182,7 +183,7 @@ function M.resolve(line, d, segments)
             local segment = segments[line_entry.name]
             local entry, ctx = lookup(segment, d)
             entries[n], ctxs[n] = entry or false, ctx
-            if segment.volatile or segment.every ~= nil then
+            if segment.volatile then
                 memoable = false
             end
         end

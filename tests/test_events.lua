@@ -214,14 +214,6 @@ T['volatile segments run on every draw'] = function()
     eq(runs().global - before, 3)
 end
 
-T['a segment with every is recomputed on every draw until timers exist'] = function()
-    setup [[{ scope = 'global', every = 1000, provider = _G.counted() }]]
-    H.line(child)
-    local before = runs().global
-    H.line(child)
-    eq(runs().global - before, 1)
-end
-
 T['invalidating an async value keeps its version'] = function()
     local versions = child.lua [[
         local cache = require 'seamline.cache'

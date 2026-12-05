@@ -124,6 +124,23 @@ function H.flush(child)
     ]]
 end
 
+---Replaces the child's clock with the virtual one of `tests/clock.lua`, at time 0; call before `setup`.
+function H.virtual_clock(child)
+    child.lua "require('tests.clock').install()"
+end
+
+---Moves the child's virtual clock forward by `ms`, firing the timers that come due in order and running what each
+---schedules before the next fires.
+---@param ms integer
+function H.advance(child, ms)
+    child.lua("require('tests.clock').advance(...)", { ms })
+end
+
+---Runs the child's event loop until no callback scheduled since `H.virtual_clock` remains.
+function H.settle(child)
+    child.lua "require('tests.clock').settle()"
+end
+
 ---@class seamline.test.Line
 ---@field cells table[] from `H.cells`
 ---@field spans? seamline.Spans from `seamline.debug`; nil when the window drew no line

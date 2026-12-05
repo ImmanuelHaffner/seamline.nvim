@@ -150,7 +150,7 @@ function M.invalidate(name, key)
     if not config.segments[name] then
         error(("seamline.invalidate: unknown segment '%s'"):format(tostring(name)), 2)
     end
-    scheduler.invalidate(name, key)
+    scheduler.request(name, key)
 end
 
 ---Builds the statusline of the window Neovim is drawing; the `statusline` expression calls it.

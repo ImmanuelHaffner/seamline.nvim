@@ -1,5 +1,7 @@
 -- Errors raised by user functions: stored for `:checkhealth seamline`, and notified once per source.
 
+local clock = require 'seamline.clock'
+
 local M = {}
 
 ---@class seamline.StoredError
@@ -28,9 +30,9 @@ function M.report(source, err, always)
     local message = tostring(err)
     local entry = stored[source]
     if entry then
-        entry.message, entry.time, entry.count = message, os.time(), entry.count + 1
+        entry.message, entry.time, entry.count = message, clock.time(), entry.count + 1
     else
-        stored[source] = { source = source, message = message, time = os.time(), count = 1 }
+        stored[source] = { source = source, message = message, time = clock.time(), count = 1 }
         order[#order + 1] = source
     end
     if always or not notified[source] then

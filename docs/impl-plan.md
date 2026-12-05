@@ -810,8 +810,9 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] No module but `seamline.clock` touches `vim.uv` timers or reads time.
-- [ ] No test sleeps.
+- [x] No module but `seamline.clock` touches `vim.uv` timers or reads time.
+  That includes the wall-clock time stored with errors, `clock.time()`.
+- [x] No test sleeps.
 
 ---
 

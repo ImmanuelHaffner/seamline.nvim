@@ -366,12 +366,14 @@ Setup rejects an event name Neovim does not know, which `exists('##<event>')` de
 `every` timers share one `vim.uv` timer per distinct interval.
 A function `every` is evaluated after each value its entry stores, and its result sets the entry's interval until the next store; `nil` stops the timer.
 That lets a segment tick only while its data says it is busy: an LSP progress segment returns 100 while progress messages exist and `nil` once they are gone.
+A function `every` that raises, or returns anything but a positive integer or `nil`, is reported like a provider error and stops the entry's timer.
 Timer invalidations follow the hybrid start like any other, so a timer never runs the provider of an entry nothing displays.
 
 Rate limits apply to invalidation, not to drawing, and keep their state per target key, with invalidations of all entries in a bucket of their own:
 
 - `debounce = ms` applies an invalidation once no further one has arrived for `ms`.
 - `throttle = ms` applies the first invalidation immediately and collapses any others within `ms` into one applied when the period ends.
+  That trailing invalidation opens a period of its own, so no two applied invalidations are less than `ms` apart.
 
 A segment sets at most one of the two, since a debounced throttle has no single meaning.
 
