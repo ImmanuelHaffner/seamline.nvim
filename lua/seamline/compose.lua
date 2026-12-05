@@ -161,7 +161,7 @@ end
 ---@class seamline.Resolved
 ---@field entries (seamline.Entry|false)[] false: the segment's key failed
 ---@field ctxs table[] the scope context of each
----@field memoable boolean no segment is volatile, and every key succeeded
+---@field memoable boolean no segment but a slot is volatile, and every key succeeded
 
 ---Resolves each segment of `line` to its entry for the window `d` describes; runs only `key` functions.
 ---@param line seamline.Line
@@ -177,12 +177,133 @@ function M.resolve(line, d, segments)
             local segment = segments[line_entry.name]
             local entry, ctx = lookup(segment, d)
             entries[n], ctxs[n] = entry or false, ctx
-            if segment.volatile then
+            -- A volatile slot is re-rendered into the memoised string on every draw.
+            if segment.volatile and not segment.width then
                 memoable = false
             end
         end
     end
     return { entries = entries, ctxs = ctxs, memoable = memoable and clean }
+end
+
+---What every segment of a line is drawn against: the fill, and the colours a style without its own takes.
+local function params_of(line)
+    local fill = line.fill
+    return {
+        fill = fill,
+        fill_color = hl.color(fill, 'bg'),
+        -- A style without a foreground takes the fill's, or StatusLine's over a literal fill.
+        default_fg = fill:sub(1, 1) == '#' and 'StatusLine' or fill,
+    }
+end
+
+local function finished(p, style)
+    local s = merge(style, {})
+    if s.bg == nil then
+        s.bg = p.fill
+    end
+    if s.fg == nil then
+        s.fg = p.default_fg
+    end
+    return s
+end
+
+---Evaluates, fits and styles one line entry; nil when the segment is hidden or failed.
+local function make_item(p, segment, line_entry, entry, ctx)
+    if entry then
+        entry = evaluate(segment, entry, ctx)
+    end
+    local fitter = entry and fitter_of(segment, entry, ctx)
+    if not (fitter and fitter.natural and fitter.minimum) then
+        return nil
+    end
+    local base, force = styles_of(segment, entry, line_entry, ctx)
+    if not base then
+        return nil
+    end
+    local item = {
+        name = segment.name,
+        segment = segment,
+        natural = fitter.natural.width,
+        minimum = fitter.minimum.width,
+        shrink = line_entry.shrink,
+        priority = line_entry.priority,
+        fitter = fitter,
+        base = finished(p, base),
+        force = force,
+        transition = line_entry.overrides.transition or segment.transition,
+        sides = {},
+    }
+    item.fit = function(width)
+        return rendered_at(item, width).width
+    end
+    return item
+end
+
+---The colours an item visibly shows at its edges when drawn at `width`.
+local function colors_at(p, item, width)
+    return transition.edge_colors(rendered_at(item, width), item.base, p.fill_color, hl.color, item.force)
+end
+
+---The statusline text of an item at `width`.
+local function serialize(item, width)
+    local force = item.force
+    local function group_of(style)
+        local s = force and merge(style, force) or merge(style, {})
+        s.nocombine = true
+        return hl.group(s)
+    end
+    local slot = item.segment.width and item.segment or nil
+    return render.serialize(item.fitter.fit(width), item.base, group_of, slot)
+end
+
+---The line entry at index `n` of a line, counting across its groups in order, and its group.
+local function entry_at(line, n)
+    for _, group in ipairs(GROUPS) do
+        local list = line[group]
+        if n <= #list then
+            return list[n], group
+        end
+        n = n - #list
+    end
+end
+
+---What a slot of a drawn line shows, which decides whether it can be re-rendered alone.
+---@class seamline.SlotState
+---@field index integer the slot's index among the line's entries, as in `seamline.Resolved`
+---@field visible boolean its value and content show something, whether or not layout kept it
+---@field volatile boolean its provider runs on every draw, so it is re-rendered on every draw
+---@field colors? { bg_left: string, bg_right: string, fg_left?: string, fg_right?: string }
+---@field piece? integer its piece of the drawn string, when layout kept it
+
+---The statusline string of a drawn line, split so each slot that layout kept is a piece of its own.
+---@class seamline.Pieces
+---@field pieces string[] concatenated, the statusline string
+---@field slots seamline.SlotState[] every slot of the line, in line order
+
+---Re-renders the slot at index `n` of `line` from its entry as `resolved` found it, exactly as a full draw would.
+---@param line seamline.Line
+---@param segments table<string, seamline.Segment>
+---@param resolved seamline.Resolved
+---@param n integer
+---@return { visible: boolean, colors?: table, str?: string }? nil: the segment failed
+function M.slot(line, segments, resolved, n)
+    clean = true
+    local p = params_of(line)
+    local line_entry = entry_at(line, n)
+    local segment = segments[line_entry.name]
+    local item = make_item(p, segment, line_entry, resolved.entries[n] or nil, resolved.ctxs[n])
+    if not clean then
+        return nil
+    end
+    if not item then
+        return { visible = false }
+    end
+    local ok, colors = pcall(colors_at, p, item, segment.width)
+    if not ok then
+        return nil
+    end
+    return { visible = true, colors = colors, str = serialize(item, segment.width) }
 end
 
 ---Composes the statusline string of `line` for the window `d` describes, from the entries `resolved` found.
@@ -193,63 +314,32 @@ end
 ---@return string
 ---@return seamline.Spans
 ---@return boolean clean every segment succeeded, so the string may be memoised
+---@return seamline.Pieces
 function M.line(line, d, segments, resolved)
     resolved = resolved or M.resolve(line, d, segments)
-    local fill = line.fill
-    local fill_color = hl.color(fill, 'bg')
-    -- A style without its own colours is drawn in the fill's, or in StatusLine's foreground over a literal fill.
-    local default_fg = fill:sub(1, 1) == '#' and 'StatusLine' or fill
+    local p = params_of(line)
+    local fill, fill_color, default_fg = p.fill, p.fill_color, p.default_fg
     local tl = { transitions = line.transitions, edges = line.edges, fill = fill_color }
-
-    local function finished(style)
-        local s = merge(style, {})
-        if s.bg == nil then
-            s.bg = fill
-        end
-        if s.fg == nil then
-            s.fg = default_fg
-        end
-        return s
-    end
 
     local halves = transition.halves(#line.center)
     local items = {}
+    local slots = {} ---@type seamline.SlotState[]
     local n = 0
     for _, group in ipairs(GROUPS) do
         for k, line_entry in ipairs(line[group]) do
             n = n + 1
             local segment = segments[line_entry.name]
-            local ctx = resolved.ctxs[n]
-            local entry = resolved.entries[n] or nil
-            if entry then
-                entry = evaluate(segment, entry, ctx)
-            end
-            local fitter = entry and fitter_of(segment, entry, ctx)
-            local natural, minimum = fitter and fitter.natural, fitter and fitter.minimum
-            local base, force
-            if natural and minimum then
-                base, force = styles_of(segment, entry, line_entry, ctx)
-            end
-            if base then
-                local item = {
-                    id = #items + 1,
-                    name = segment.name,
-                    segment = segment,
-                    group = group,
-                    half = group == 'center' and halves[k] or nil,
-                    natural = natural and natural.width,
-                    minimum = minimum and minimum.width,
-                    shrink = line_entry.shrink,
-                    priority = line_entry.priority,
-                    fitter = fitter,
-                    base = finished(base),
-                    force = force,
-                    transition = line_entry.overrides.transition or segment.transition,
-                    sides = {},
-                }
-                item.fit = function(width)
-                    return rendered_at(item, width).width
+            local item = make_item(p, segment, line_entry, resolved.entries[n] or nil, resolved.ctxs[n])
+            if segment.width then
+                slots[#slots + 1] = { index = n, visible = item ~= nil, volatile = segment.volatile }
+                if item then
+                    item.slot = slots[#slots]
                 end
+            end
+            if item then
+                item.id = #items + 1
+                item.group = group
+                item.half = group == 'center' and halves[k] or nil
                 items[#items + 1] = item
             end
         end
@@ -261,7 +351,7 @@ function M.line(line, d, segments, resolved)
         end
         local s = el.sides[w]
         if not s then
-            local colors = transition.edge_colors(rendered_at(el, w), el.base, fill_color, hl.color, el.force)
+            local colors = colors_at(p, el, w)
             s = {
                 group = el.group,
                 half = el.half,
@@ -291,6 +381,9 @@ function M.line(line, d, segments, resolved)
             error(res, 0)
         end
         items = vim.tbl_filter(function(item)
+            if item.failed and item.slot then
+                item.slot.visible = false
+            end
             return not item.failed
         end, items)
         for i, item in ipairs(items) do
@@ -298,6 +391,13 @@ function M.line(line, d, segments, resolved)
         end
     end
     local placement = layout.place(result, d.budget, line.centering)
+
+    -- A slot's colours are those at its one width; they decide its transitions wherever layout puts it.
+    for _, item in ipairs(items) do
+        if item.slot then
+            item.slot.colors = colors_at(p, item, item.segment.width)
+        end
+    end
 
     local visible = { left = {}, center = {}, right = {} }
     local by_side = {}
@@ -312,7 +412,12 @@ function M.line(line, d, segments, resolved)
     local seq = transition.sequence(visible.left, visible.center, visible.right)
     local boundaries = transition.resolve(seq, tl)
 
-    local parts = { '%<' }
+    -- Text between slots accumulates in `parts`; each slot layout kept becomes a piece of its own.
+    local pieces, parts = {}, { '%<' }
+    local function flush()
+        pieces[#pieces + 1] = table.concat(parts)
+        parts = {}
+    end
     local col = 0
     local spans = { fill = fill_color, budget = d.budget, total = result.total, segments = {}, transitions = {} }
     local index_of, count = {}, 0
@@ -356,20 +461,22 @@ function M.line(line, d, segments, resolved)
         else
             local item = by_side[el]
             local width = result.widths[item.id]
-            local force = item.force
-            local function group_of(style)
-                local s = force and merge(style, force) or merge(style, {})
-                s.nocombine = true
-                return hl.group(s)
+            local str = serialize(item, width)
+            if item.slot then
+                flush()
+                pieces[#pieces + 1] = str
+                item.slot.piece = #pieces
+            else
+                parts[#parts + 1] = str
             end
-            parts[#parts + 1] = render.serialize(item.fitter.fit(width), item.base, group_of)
             spans.segments[#spans.segments + 1] = { name = item.name, start = col, width = width }
             col = col + width
         end
     end
     emit_boundary(#seq)
+    flush()
 
-    return table.concat(parts), spans, clean
+    return table.concat(pieces), spans, clean, { pieces = pieces, slots = slots }
 end
 
 return M

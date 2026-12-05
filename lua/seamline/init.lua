@@ -23,7 +23,8 @@ local rejected = {}
 ---@type table<integer, string>
 local drawn = {}
 
----The last full draw of a statusline and what it depended on; a draw that finds all of it unchanged returns `str`.
+---The last full draw of a statusline and what it depended on; a draw that finds all of it unchanged returns `str`,
+---and one that finds only slots changed re-renders them into `pieces`.
 ---@class seamline.Memo
 ---@field line integer index of the line drawn
 ---@field active boolean
@@ -32,6 +33,9 @@ local drawn = {}
 ---@field versions integer[] their versions after the draw
 ---@field str string
 ---@field spans seamline.Spans
+---@field pieces string[] `str` split so each slot layout kept is a piece of its own
+---@field slot_of table<integer, seamline.SlotState> the line's slots by entry index
+---@field always integer[] entry indices of volatile slots, re-rendered on every draw
 
 ---One memo per drawn statusline: per window, or a single one, `0`, under `laststatus=3`.
 ---@type table<integer, seamline.Memo>
@@ -73,20 +77,73 @@ local function schedule_collection()
         end)
     end
 end
----Whether `memo` still holds for a draw of line `i` with these resolved entries.
-local function hit(memo, i, d, resolved)
+
+---How `memo` serves a draw of line `i` with these resolved entries: `'hit'` as it stands, `'splice'` with the slots
+---at the returned entry indices re-rendered, or nil when the line must be drawn in full.
+---@return 'hit'|'splice'|nil
+---@return integer[]? changed
+local function match(memo, i, d, resolved)
     if not (memo and memo.line == i and memo.active == d.active and memo.budget == d.budget) then
-        return false
+        return nil
     end
     local entries = resolved.entries
     if #entries ~= #memo.entries then
-        return false
+        return nil
     end
+    local changed
     for k, entry in ipairs(entries) do
-        if entry ~= memo.entries[k] or (entry and entry.version ~= memo.versions[k]) then
-            return false
+        if entry ~= memo.entries[k] then
+            return nil
+        end
+        if entry and entry.version ~= memo.versions[k] then
+            if not memo.slot_of[k] then
+                return nil
+            end
+            changed = changed or {}
+            changed[#changed + 1] = k
         end
     end
+    for _, k in ipairs(memo.always) do
+        if not (changed and vim.list_contains(changed, k)) then
+            changed = changed or {}
+            changed[#changed + 1] = k
+        end
+    end
+    return changed and 'splice' or 'hit', changed
+end
+
+local COLOR_FIELDS = { 'bg_left', 'bg_right', 'fg_left', 'fg_right' }
+
+---Re-renders the changed slots of `memo` into its string. Fails, changing nothing, when a slot appears, disappears
+---or changes a colour at its edges, since that changes the transitions around it.
+---@return boolean spliced
+local function splice(memo, line, segments, resolved, changed)
+    local replaced = {}
+    for _, k in ipairs(changed) do
+        local state = memo.slot_of[k]
+        local ok, r = pcall(compose.slot, line, segments, resolved, k)
+        if not (ok and r) or r.visible ~= state.visible then
+            return false
+        end
+        if r.visible then
+            for _, f in ipairs(COLOR_FIELDS) do
+                if r.colors[f] ~= state.colors[f] then
+                    return false
+                end
+            end
+            if state.piece then
+                replaced[state.piece] = r.str
+            end
+        end
+    end
+    for piece, str in pairs(replaced) do
+        memo.pieces[piece] = str
+    end
+    for _, k in ipairs(changed) do
+        local entry = resolved.entries[k]
+        memo.versions[k] = entry and entry.version or 0
+    end
+    memo.str = table.concat(memo.pieces)
     return true
 end
 
@@ -180,15 +237,21 @@ function M.draw()
             end
             ---@cast resolved seamline.Resolved
             local memo = memos[memo_key]
-            local is_hit = resolved.memoable and hit(memo, i, d, resolved)
-            scheduler.display(memo_key, resolved.entries, d, not is_hit)
-            if is_hit then
+            local how, changed
+            if resolved.memoable then
+                how, changed = match(memo, i, d, resolved)
+            end
+            scheduler.display(memo_key, resolved.entries, d, how == nil)
+            if how == 'splice' and not splice(memo, line, config.segments, resolved, changed) then
+                how = nil
+            end
+            if how then
                 debug.record(d.win, memo.spans)
                 drawn[d.win] = memo.str
                 schedule_collection()
                 return memo.str
             end
-            local ok, str, spans, clean = pcall(compose.line, line, d, config.segments, resolved)
+            local ok, str, spans, clean, split = pcall(compose.line, line, d, config.segments, resolved)
             if not ok then
                 errors.report('draw', str)
                 memos[memo_key] = nil
@@ -199,6 +262,13 @@ function M.draw()
                 for k, entry in ipairs(resolved.entries) do
                     versions[k] = entry and entry.version or 0
                 end
+                local slot_of, always = {}, {}
+                for _, s in ipairs(split.slots) do
+                    slot_of[s.index] = s
+                    if s.volatile then
+                        always[#always + 1] = s.index
+                    end
+                end
                 memos[memo_key] = {
                     line = i,
                     active = d.active,
@@ -207,6 +277,9 @@ function M.draw()
                     versions = versions,
                     str = str,
                     spans = spans,
+                    pieces = split.pieces,
+                    slot_of = slot_of,
+                    always = always,
                 }
             else
                 memos[memo_key] = nil

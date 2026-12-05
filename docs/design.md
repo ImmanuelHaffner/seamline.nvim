@@ -225,10 +225,11 @@ An adaptive segment that renders at its natural width must render at every narro
 
 A segment that declares `width = n` is a **slot**: it is always drawn exactly `n` cells wide, whatever its value.
 Its content is wrapped in a statusline group, `%-n.n(…%)`, so Neovim pads shorter content on the right and truncates longer content from the left, marked with `<`; `align = 'right'` uses `%n.n(…%)` to pad on the left instead.
+The padding is drawn in the style of the chunk beside it, so the colours at a slot's edges are those of its first and last chunks however short its content is.
 Because the group sizes itself when Neovim draws it, a slot may hold raw items whose width seamline cannot know, such as `%S` or `%l`, without declaring their widths.
 
-For layout a slot is a fixed segment of width `n`: it has no slack, so setup rejects `fit`, variants and `shrink` alongside `width`, and it is shown whole or hidden at its `priority`.
-A change of value can still hide or show it, through a `nil` value or empty content, and can change its background through a chunk style or an `hl` function; those are the two things the draw memo checks before reusing a layout around a slot (see **Draw**).
+For layout a slot is a fixed segment of width `n`: it has no slack, so setup rejects `fit` and `shrink` alongside `width`, a `render` that returns variants for a slot is an error, and a slot is shown whole or hidden at its `priority`.
+A change of value can still hide or show it, through a `nil` value or empty content, and can change the colours at its edges through a chunk style or an `hl` function; those are the two things the draw memo checks before reusing a layout around a slot (see **Draw**).
 
 Slots are opt-in because the reserved width is spent whether used or not: a cursor position at `1,1` still takes its ten cells.
 They suit small segments that change often — the cursor position, showcmd, a spinner — where re-rendering a few cells instead of laying out the whole line is worth the space.
@@ -324,8 +325,8 @@ A draw that picks the same line under the same `active` and budget, resolves its
 Comparing identities, not only versions, is what catches a window that switched buffers or a `key` that moved: the line and every version may be unchanged while the entries are different ones.
 A hit therefore costs the `when` predicates, each segment's key, and one comparison per displayed entry; because versions belong to entries, a change to one window's entries leaves the other windows' memos valid.
 
-The memo also keeps the string split at its slots, with each slot's visibility and background.
-When every changed version belongs to a slot, the draw re-renders only those slots and splices them into the stored string, provided each is still visible and keeps its background; otherwise it falls back to a full layout.
+The memo also keeps the string split at its slots, with each slot's visibility and the colours at its edges.
+When every changed version belongs to a slot, the draw re-renders only those slots and splices them into the stored string, provided each is still visible and keeps the colours at its edges, foreground as well as background, since a `same` transition inks with its owner's foreground; otherwise it falls back to a full layout.
 Those two conditions are checked rather than assumed because either one changes the transitions around the slot, while a change of width cannot happen by construction.
 A volatile slot takes part in the same way: its provider runs on every draw, and only its cells are re-rendered.
 A line containing volatile segments that are not slots skips the memo, and `ColorScheme` drops every memo, because the strings name highlight groups whose colours were resolved from the old scheme.

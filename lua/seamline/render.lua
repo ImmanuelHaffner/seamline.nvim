@@ -250,6 +250,9 @@ function M.fitter(segment, value, ctx)
         content = segment.render(value, ctx)
     end
     if type(content) == 'table' and content.variants ~= nil then
+        if segment.width then
+            error(('segment %s: a slot has one width, so render must not return variants'):format(segment.name), 0)
+        end
         local variants = content.variants
         if type(variants) ~= 'table' then
             error(('segment %s: variants must be a list of content'):format(segment.name), 0)
@@ -272,19 +275,27 @@ function M.fitter(segment, value, ctx)
             return a.rendered
         end, alternatives))
     end
-    return choose { content_of(segment, content) }
+    local rendered = content_of(segment, content)
+    if rendered and segment.width then
+        -- The slot's group pads or truncates the content to its width when Neovim draws it.
+        rendered = { chunks = rendered.chunks, width = segment.width }
+    end
+    return choose { rendered }
 end
 
 ---Serialises rendered content: each chunk in its own style merged over `base_style`, then the base group again,
----so no chunk's colour leaks into what follows.
+---so no chunk's colour leaks into what follows. A slot's content is wrapped in a group of its width, `%-n.n(…%)`,
+---or `%n.n(…%)` when aligned right; its padding is drawn in the style of the chunk beside it, so the colour at
+---the slot's edges is that of its first and last chunks however wide the content is.
 ---@param rendered seamline.Rendered
 ---@param base_style? table
 ---@param group_of fun(style: table): string highlight group of a merged style
+---@param slot? { width: integer, align: 'left'|'right' }
 ---@return string
-function M.serialize(rendered, base_style, group_of)
+function M.serialize(rendered, base_style, group_of, slot)
     base_style = base_style or NO_STYLE
     local parts, last = {}, nil
-    for _, chunk in ipairs(rendered.chunks) do
+    for i, chunk in ipairs(rendered.chunks) do
         local style = base_style
         if chunk.style ~= NO_STYLE then
             style = {}
@@ -300,7 +311,16 @@ function M.serialize(rendered, base_style, group_of)
             parts[#parts + 1] = '%#' .. group .. '#'
             last = group
         end
+        if i == 1 and slot then
+            -- Opened after the first chunk's group, so padding on the left takes that group.
+            local align = slot.align == 'right' and '' or '-'
+            parts[#parts + 1] = ('%%%s%d.%d('):format(align, slot.width, slot.width)
+        end
         parts[#parts + 1] = chunk.text
+    end
+    if slot then
+        -- Closed before the base group, so padding on the right takes the last chunk's group.
+        parts[#parts + 1] = '%)'
     end
     parts[#parts + 1] = '%#' .. group_of(base_style) .. '#'
     return table.concat(parts)

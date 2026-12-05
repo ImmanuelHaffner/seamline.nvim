@@ -946,7 +946,7 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 
 ### Definition of Done
 
-- [ ] Splicing produces exactly the string a full draw would, checked by comparing both in every splice test.
+- [x] Splicing produces exactly the string a full draw would, checked by comparing both in every splice test.
 
 ---
 
