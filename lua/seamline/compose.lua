@@ -1,6 +1,7 @@
 -- The body of `draw` for one line: entries, providers, fitting, layout, transitions and serialisation.
 
 local cache = require 'seamline.cache'
+local click = require 'seamline.click'
 local context = require 'seamline.context'
 local errors = require 'seamline.errors'
 local hl = require 'seamline.hl'
@@ -232,6 +233,7 @@ local function make_item(p, segment, line_entry, entry, ctx)
         base = finished(p, base),
         force = force,
         transition = line_entry.overrides.transition or segment.transition,
+        clicks = click.markers_of(segment, line_entry),
         sides = {},
     }
     item.fit = function(width)
@@ -254,7 +256,7 @@ local function serialize(item, width)
         return hl.group(s)
     end
     local slot = item.segment.width and item.segment or nil
-    return render.serialize(item.fitter.fit(width), item.base, group_of, slot)
+    return render.serialize(item.fitter.fit(width), item.base, group_of, slot, item.clicks)
 end
 
 ---The line entry at index `n` of a line, counting across its groups in order, and its group.

@@ -656,8 +656,8 @@ Milestones on separate branches can be built in any order: M3, M4 and M5; M7, M8
 ### Definition of Done
 
 - [x] Every module with state has `reset()`, and teardown calls each.
-- [ ] Later milestones extend the "repeated setup" test with their own state (timers, runs, click ids).
-  Open by nature until M15: M8 extended it for its autocmds; timers, runs and click ids follow in M11, M12 and M15.
+- [x] Later milestones extend the "repeated setup" test with their own state (timers, runs, click ids).
+  M8 extended it for its autocmds, M11 for timers, M12 and M13 for runs and pending retries, M15 for click ids.
 
 ---
 
@@ -982,7 +982,7 @@ These drive clicks with `nvim_input_mouse` on the statusline row of a headless c
 
 ### Definition of Done
 
-- [ ] Click markers never change a line's width, verified against the same line without handlers.
+- [x] Click markers never change a line's width, verified against the same line without handlers.
 
 ---
 

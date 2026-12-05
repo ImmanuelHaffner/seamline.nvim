@@ -283,18 +283,31 @@ function M.fitter(segment, value, ctx)
     return choose { rendered }
 end
 
+---Click markers to draw a segment with: `whole` opens a region around all of it, `names` around each chunk that
+---names a handler; `close` ends a region.
+---@class seamline.ClickMarkers
+---@field whole? string
+---@field names? table<string, string>
+---@field close string
+
 ---Serialises rendered content: each chunk in its own style merged over `base_style`, then the base group again,
 ---so no chunk's colour leaks into what follows. A slot's content is wrapped in a group of its width, `%-n.n(…%)`,
 ---or `%n.n(…%)` when aligned right; its padding is drawn in the style of the chunk beside it, so the colour at
----the slot's edges is that of its first and last chunks however wide the content is.
+---the slot's edges is that of its first and last chunks however wide the content is. Click regions take no width.
 ---@param rendered seamline.Rendered
 ---@param base_style? table
 ---@param group_of fun(style: table): string highlight group of a merged style
 ---@param slot? { width: integer, align: 'left'|'right' }
+---@param clicks? seamline.ClickMarkers
 ---@return string
-function M.serialize(rendered, base_style, group_of, slot)
+function M.serialize(rendered, base_style, group_of, slot, clicks)
     base_style = base_style or NO_STYLE
     local parts, last = {}, nil
+    -- Around the slot's group, so its padding is clickable too.
+    if clicks and clicks.whole then
+        parts[1] = clicks.whole
+    end
+    local names, close = clicks and clicks.names, clicks and clicks.close
     for i, chunk in ipairs(rendered.chunks) do
         local style = base_style
         if chunk.style ~= NO_STYLE then
@@ -316,11 +329,21 @@ function M.serialize(rendered, base_style, group_of, slot)
             local align = slot.align == 'right' and '' or '-'
             parts[#parts + 1] = ('%%%s%d.%d('):format(align, slot.width, slot.width)
         end
+        local marker = names and chunk.click and names[chunk.click]
+        if marker then
+            parts[#parts + 1] = marker
+        end
         parts[#parts + 1] = chunk.text
+        if marker then
+            parts[#parts + 1] = close
+        end
     end
     if slot then
         -- Closed before the base group, so padding on the right takes the last chunk's group.
         parts[#parts + 1] = '%)'
+    end
+    if clicks and clicks.whole then
+        parts[#parts + 1] = close
     end
     parts[#parts + 1] = '%#' .. group_of(base_style) .. '#'
     return table.concat(parts)

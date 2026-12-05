@@ -627,7 +627,7 @@ The handler receives:
 The entry follows from the window whose statusline was clicked, taken from `getmousepos().winid`, and the segment's scope; under `laststatus=3`, where only one statusline exists, it is the current window.
 
 **Interaction with the rest of the design.**
-Click markers take no width, so layout and slots are unaffected, and a slot's group simply contains them.
+Click markers take no width, so layout and slots are unaffected: a slot's group contains the regions of its chunks, and a region for the whole segment encloses the group, so its padding is clickable too.
 Transitions are never part of a click region: a region opens after the transition the segment owns and closes before the next one, so a click on a chevron does nothing.
 A handler runs on the main loop outside any draw and may do anything, including `seamline.invalidate` to refresh what it changed.
 Clicks require `'mouse'` to include the mode the user is in; seamline does not change that option.

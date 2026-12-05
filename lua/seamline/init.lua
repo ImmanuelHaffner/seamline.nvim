@@ -2,6 +2,7 @@
 ---@alias seamline.Opts table<string, any>
 
 local cache = require 'seamline.cache'
+local click = require 'seamline.click'
 local compose = require 'seamline.compose'
 local context = require 'seamline.context'
 local debug = require 'seamline.debug'
@@ -158,6 +159,7 @@ function M._teardown()
     debug.reset()
     errors.reset()
     hl.reset()
+    click.reset()
     drawn, memos, collection_scheduled = {}, {}, false
 end
 
@@ -192,6 +194,7 @@ function M.setup(opts)
         end,
     })
     scheduler.setup(config, group)
+    click.setup(config)
     vim.o.statusline = "%!v:lua.require'seamline'.draw()"
     vim.cmd 'redrawstatus!'
 end
