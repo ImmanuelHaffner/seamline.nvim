@@ -282,7 +282,7 @@ T['every core segment is a valid specification'] = function()
     local errs = child.lua [[
         local S = require 'seamline.segments'
         local segments, names = {}, {}
-        for _, name in ipairs { 'mode', 'cwd', 'file', 'diagnostics', 'lsp', 'search', 'macro', 'showcmd', 'cursor', 'percent' } do
+        for _, name in ipairs(S.NAMES) do
             segments[name] = S[name]()
             names[#names + 1] = name
         end
