@@ -318,7 +318,8 @@ For each window, `draw` builds the draw context from `g:statusline_winid`, with 
 
 Windows that set their own `statusline` override the global value: the quickfix ftplugin does, and so do some terminal setups and plugins that draw their own line.
 seamline leaves them alone by default.
-With `override_local = true` in `setup`, it sets `g:qf_disable_statusline` and, after `BufWinEnter`, `FileType` and `TermOpen`, removes any window-local value other than its own with `:setlocal statusline<`, so those windows are drawn by seamline too and lines can match them with `when`.
+With `override_local = true` in `setup`, it sets `g:qf_disable_statusline` and clears any window-local value other than its own, in the windows open at setup and after every `BufWinEnter`, `FileType` and `TermOpen`, so those windows are drawn by seamline too and lines can match them with `when`.
+A later `setup` restores `g:qf_disable_statusline` to what it was before.
 
 The finished string is memoised per drawn statusline — per window, or a single one under `laststatus=3` — together with the chosen line, `active`, the budget, and the identity and *version* of every entry the line displays.
 A draw that picks the same line under the same `active` and budget, resolves its segments to the same entries, and finds every one of their versions unchanged, returns the string as it is.

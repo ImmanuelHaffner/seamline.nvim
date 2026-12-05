@@ -148,8 +148,27 @@ local function splice(memo, line, segments, resolved, changed)
     return true
 end
 
+local STATUSLINE = "%!v:lua.require'seamline'.draw()"
+
+---`g:qf_disable_statusline` as it was before `override_local` set it; nil while seamline has not set it.
+---@type { value: any }?
+local qf_before
+
+---Clears the window-local `statusline` of every window showing `buf`, or of every window, unless it is seamline's,
+---so the global value draws them.
+local function take_over(buf)
+    local wins = buf and vim.fn.win_findbuf(buf) or vim.api.nvim_list_wins()
+    for _, win in ipairs(wins) do
+        local value = vim.api.nvim_get_option_value('statusline', { scope = 'local', win = win })
+        if value ~= '' and value ~= STATUSLINE then
+            vim.api.nvim_set_option_value('statusline', '', { scope = 'local', win = win })
+        end
+    end
+end
+
 ---Removes everything the previous `setup` created: its autocmds, its cached values, memos and stored strings, its
----errors and debug spans, pending redraws, and every highlight group it defined.
+---errors and debug spans, pending redraws, every highlight group it defined, and `g:qf_disable_statusline` if it set
+---it.
 function M._teardown()
     epoch = epoch + 1
     pcall(vim.api.nvim_del_augroup_by_name, 'Seamline')
@@ -161,6 +180,10 @@ function M._teardown()
     hl.reset()
     click.reset()
     drawn, memos, collection_scheduled = {}, {}, false
+    if qf_before then
+        vim.g.qf_disable_statusline = qf_before.value
+        qf_before = nil
+    end
 end
 
 ---Configures seamline and installs it as the global statusline. Every call tears down what the previous one
@@ -193,9 +216,21 @@ function M.setup(opts)
             memos[win], drawn[win] = nil, nil
         end,
     })
+    if config.override_local then
+        qf_before = { value = vim.g.qf_disable_statusline }
+        vim.g.qf_disable_statusline = 1
+        vim.api.nvim_create_autocmd({ 'BufWinEnter', 'FileType', 'TermOpen' }, {
+            group = group,
+            desc = 'seamline: draw windows that set their own statusline',
+            callback = function(args)
+                take_over(args.buf)
+            end,
+        })
+        take_over()
+    end
     scheduler.setup(config, group)
     click.setup(config)
-    vim.o.statusline = "%!v:lua.require'seamline'.draw()"
+    vim.o.statusline = STATUSLINE
     vim.cmd 'redrawstatus!'
 end
 

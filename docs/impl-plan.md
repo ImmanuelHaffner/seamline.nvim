@@ -1006,7 +1006,7 @@ These drive clicks with `nvim_input_mouse` on the statusline row of a headless c
 
 ### Definition of Done
 
-- [ ] Both behaviours are covered on 0.12 and stable.
+- [x] Both behaviours are covered on 0.12 and stable.
 
 ---
 
