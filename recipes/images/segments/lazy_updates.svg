@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="86" viewBox="0 0 218 86" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="218" height="86" rx="10" fill="#1f232b"/>
+<text x="71" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">updates</text>
+<g shape-rendering="crispEdges">
+<rect x="85" y="16" width="108" height="22" fill="#ebcb8b"/>
+<rect x="193" y="16" width="9" height="22" fill="#1f232b"/>
+<path d="M193 16L202 27L193 38Z" fill="#ebcb8b"/>
+<text x="94 103 121 130 139 148 157 166 175" y="31.5" fill="#2e3440">⇡5updates</text>
+</g>
+<text x="71" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">narrow</text>
+<g shape-rendering="crispEdges">
+<rect x="85" y="48" width="36" height="22" fill="#ebcb8b"/>
+<rect x="121" y="48" width="9" height="22" fill="#1f232b"/>
+<path d="M121 48L130 59L121 70Z" fill="#ebcb8b"/>
+<text x="94 103" y="63.5" fill="#2e3440">⇡5</text>
+</g>
+</svg>

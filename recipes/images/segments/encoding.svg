@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="267" height="86" viewBox="0 0 267 86" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="267" height="86" rx="10" fill="#1f232b"/>
+<text x="102" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">latin1, dos</text>
+<g shape-rendering="crispEdges">
+<rect x="116" y="16" width="126" height="22" fill="#434c5e"/>
+<rect x="242" y="16" width="9" height="22" fill="#1f232b"/>
+<path d="M242 16L251 27L242 38Z" fill="#434c5e"/>
+<text x="125 134 143 152 161 170 188 206 215 224" y="31.5" fill="#ebcb8b">latin1·dos</text>
+</g>
+<text x="102" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">with BOM</text>
+<g shape-rendering="crispEdges">
+<rect x="116" y="48" width="99" height="22" fill="#434c5e"/>
+<rect x="215" y="48" width="9" height="22" fill="#1f232b"/>
+<path d="M215 48L224 59L215 70Z" fill="#434c5e"/>
+<text x="125 134 143 152 161 179 188 197" y="63.5" fill="#ebcb8b">utf-8BOM</text>
+</g>
+</svg>

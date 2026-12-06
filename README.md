@@ -44,6 +44,7 @@
   - [🚦 Rules for segment functions](#-rules-for-segment-functions)
 - [🔺 Transitions](#-transitions)
 - [🧰 Core segments](#-core-segments)
+- [🍳 Recipes](#-recipes)
 - [⚡ Performance](#-performance)
 - [🩺 Troubleshooting](#-troubleshooting)
 - [🧪 Development](#-development)
@@ -68,6 +69,7 @@
 - 🖱️ **Clicks** on whole segments or on parts of them.
 - 🪟 **Several lines**, chosen per window by a predicate: dimmed inactive windows, file trees, quickfix lists.
 - 🧰 **Core segments** for mode, working directory, file, git branch, diagnostics, LSP progress, search count, macro recording, showcmd, cursor and percentage.
+- 🍳 **Recipes:** ready-made lines and segments, with pictures, to use, compose or copy.
 - ⚡ **Fast.**
   A redraw that changes nothing costs a few microseconds, a full redraw a few dozen; benchmarks hold the draw path to its budgets.
 - 🩺 **Robust.**
@@ -596,6 +598,13 @@ Their options are merged over the defaults, lists such as `on` are replaced whol
 | `percent` | `%p` | | Four cells. |
 
 Their sources in `lua/seamline/segments/` double as examples of the features above.
+
+## 🍳 Recipes
+
+[`recipes/`](recipes/README.md) holds ready-made lines (powerline, bubbles, slanted, minimal, a global line and lines for special windows) and segments (encoding, filetype with devicons, indent, window options, LSP clients, git status, gitsigns counts, words, a scrollbar, a clock, an SSH marker, lazy.nvim updates), each with images of its variants.
+Use them as they are, compose them, or copy one and adapt it; they are examples rather than API, so they may change in any release.
+
+<a href="recipes/README.md"><img src="recipes/images/lines/bubbles.svg" alt="The bubbles line recipe at 110, 80 and 52 columns" width="100%"></a>
 
 ## ⚡ Performance
 

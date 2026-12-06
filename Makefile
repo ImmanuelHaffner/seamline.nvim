@@ -4,7 +4,7 @@ MINI_TEST_REV := 35c67cb7f2dc
 NVIM_BIN ?= nvim
 STYLUA ?= stylua
 LUALS ?= lua-language-server
-LUA_DIRS := $(wildcard lua tests scripts bench)
+LUA_DIRS := $(wildcard lua tests scripts bench recipes)
 
 # Empty when unset; scripts/test.sh applies the defaults.
 export FILES TIMEOUT SEED UPDATE_SCREENSHOTS NVIM_BIN BASE
@@ -32,7 +32,7 @@ bench:
 bench-compare:
 	@sh scripts/bench_compare.sh
 
-# Draws the README's images into docs/images/.
+# Draws the images of the README and of the recipes into docs/images/ and recipes/images/.
 screenshots:
 	@$(NVIM_BIN) --headless --clean -l scripts/screenshots.lua
 

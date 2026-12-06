@@ -750,6 +750,7 @@ It is not part of CI, whose shared runners are too noisy to measure microseconds
 
 User documentation is a help file, `:h seamline`, covering setup, the line and segment fields, the core segments and `seamline.invalidate`, and a README with a screenshot and a quick start.
 This document stays the source of truth for behaviour; the help file documents the public interface.
+Recipes in `recipes/`, ready-made lines and segments built only on that interface, are examples to use, compose or copy: they live outside the `seamline` namespace, are tested like the rest, and are not covered by semantic versioning, which keeps the non-goal of built-in themes and of segments for third-party plugins.
 
 Releases follow semantic versioning, tagged `vX.Y.Z`, so lazy.nvim users can pin `version = '*'`.
 `v0.1.0` is tagged once seamline replaces galaxyline in the author's configuration.

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="279" height="118" viewBox="0 0 279 118" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="279" height="118" rx="10" fill="#1f232b"/>
+<text x="87" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">names</text>
+<g shape-rendering="crispEdges">
+<rect x="101" y="16" width="153" height="22" fill="#3b4252"/>
+<rect x="254" y="16" width="9" height="22" fill="#1f232b"/>
+<path d="M254 16L263 27L254 38Z" fill="#3b4252"/>
+<text x="110 119 128 137 146 155 164 173 191 200 209 218 227 236" y="31.5" fill="#8fbcbb">copilot,lua_ls</text>
+</g>
+<text x="87" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">narrower</text>
+<g shape-rendering="crispEdges">
+<rect x="101" y="48" width="63" height="22" fill="#3b4252"/>
+<rect x="164" y="48" width="9" height="22" fill="#1f232b"/>
+<path d="M164 48L173 59L164 70Z" fill="#3b4252"/>
+<text x="110 119 128 137 146" y="63.5" fill="#8fbcbb">LSP×2</text>
+</g>
+<text x="87" y="94.5" text-anchor="end" font-size="13" fill="#8a93a5">narrowest</text>
+<g shape-rendering="crispEdges">
+<rect x="101" y="80" width="27" height="22" fill="#3b4252"/>
+<rect x="128" y="80" width="9" height="22" fill="#1f232b"/>
+<path d="M128 80L137 91L128 102Z" fill="#3b4252"/>
+<text x="110" y="95.5" fill="#8fbcbb">λ</text>
+</g>
+</svg>

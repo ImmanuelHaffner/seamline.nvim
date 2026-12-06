@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="201" height="150" viewBox="0 0 201 150" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="201" height="150" rx="10" fill="#1f232b"/>
+<text x="63" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">spaces</text>
+<g shape-rendering="crispEdges">
+<rect x="77" y="16" width="99" height="22" fill="#3b4252"/>
+<rect x="176" y="16" width="9" height="22" fill="#1f232b"/>
+<path d="M176 16L185 27L176 38Z" fill="#3b4252"/>
+<text x="86 95 104 113 122 131 140 158" y="31.5" fill="#d8dee9">Spaces:4</text>
+</g>
+<text x="63" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">narrow</text>
+<g shape-rendering="crispEdges">
+<rect x="77" y="48" width="36" height="22" fill="#3b4252"/>
+<rect x="113" y="48" width="9" height="22" fill="#1f232b"/>
+<path d="M113 48L122 59L113 70Z" fill="#3b4252"/>
+<text x="86 95" y="63.5" fill="#d8dee9">␣4</text>
+</g>
+<text x="63" y="94.5" text-anchor="end" font-size="13" fill="#8a93a5">tabs</text>
+<g shape-rendering="crispEdges">
+<rect x="77" y="80" width="81" height="22" fill="#3b4252"/>
+<rect x="158" y="80" width="9" height="22" fill="#1f232b"/>
+<path d="M158 80L167 91L158 102Z" fill="#3b4252"/>
+<text x="86 95 104 113 122 140" y="95.5" fill="#d8dee9">Tabs:8</text>
+</g>
+<text x="63" y="126.5" text-anchor="end" font-size="13" fill="#8a93a5">narrow</text>
+<g shape-rendering="crispEdges">
+<rect x="77" y="112" width="36" height="22" fill="#3b4252"/>
+<rect x="113" y="112" width="9" height="22" fill="#1f232b"/>
+<path d="M113 112L122 123L113 134Z" fill="#3b4252"/>
+<text x="86 95" y="127.5" fill="#d8dee9">⇥8</text>
+</g>
+</svg>

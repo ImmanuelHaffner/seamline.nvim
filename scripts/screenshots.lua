@@ -1,7 +1,8 @@
--- Draws the README's images into `docs/images/`; run it with `make screenshots`.
+-- Draws the images of `README.md` into `docs/images/` and those of `recipes/README.md`, whose scenes
+-- `scripts/recipe_scenes.lua` lists, into `recipes/images/`; run it with `make screenshots`.
 -- Each scene configures seamline with stub providers, so the images do not depend on the machine, evaluates the
--- statusline at the widths its rows give, and writes the cells as SVG. Powerline glyphs become vector shapes, so the
--- images need no Nerd Font to be viewed.
+-- statusline at the widths its rows give, and writes the cells as SVG. Powerline and block glyphs become vector
+-- shapes, so the images need no Nerd Font to be viewed.
 
 local root = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h')
 vim.opt.runtimepath:prepend(root)
@@ -324,7 +325,30 @@ local SHAPES = {
     ['\u{2590}'] = function(x, y, w, h)
         return poly(x + w / 2, y, x + w, y, x + w, y + h, x + w / 2, y + h) .. 'Z', true
     end,
+    -- Icons of a Nerd Font, which a viewer's fonts may lack, become a dot in their colour.
+    icon = function(x, y, w, h)
+        return ('M%g %ga3 3 0 1 0 6 0a3 3 0 1 0 -6 0'):format(x + w / 2 - 3, y + h / 2), true
+    end,
 }
+
+-- The lower eighth blocks, U+2581 to U+2588.
+for k = 1, 8 do
+    SHAPES[vim.fn.nr2char(0x2580 + k)] = function(x, y, w, h)
+        local top = y + h * (1 - k / 8)
+        return poly(x, top, x + w, top, x + w, y + h, x, y + h) .. 'Z', true
+    end
+end
+
+---The shape a cell's glyph is drawn as, if any.
+local function shape_of(text)
+    if SHAPES[text] then
+        return SHAPES[text]
+    end
+    local cp = text ~= '' and vim.fn.char2nr(text) or 0
+    if (cp >= 0xe000 and cp <= 0xf8ff) or cp >= 0xf0000 then
+        return SHAPES.icon
+    end
+end
 
 local function esc(s)
     return (s:gsub('[&<>"]', { ['&'] = '&amp;', ['<'] = '&lt;', ['>'] = '&gt;', ['"'] = '&quot;' }))
@@ -350,7 +374,7 @@ local function draw_row(out, cells, x0, y)
     local runs = {}
     for k, cell in ipairs(cells) do
         local x = x0 + (k - 1) * CW
-        local shape = SHAPES[cell.text]
+        local shape = shape_of(cell.text)
         if shape then
             local d, filled = shape(x, y, CW, CH)
             local paint = filled and ('fill="%s"'):format(cell.fg)
@@ -435,20 +459,42 @@ vim.cmd = setmetatable({}, {
     end,
 })
 
-local dir = root .. '/docs/images'
-vim.fn.mkdir(dir, 'p')
+for _, scene in ipairs(SCENES) do
+    scene.dir = 'docs/images'
+end
+vim.list_extend(SCENES, assert(loadfile(root .. '/scripts/recipe_scenes.lua'))(root))
+
+---Drops the cells at the end of `cells` that show only the fill, so a segment drawn alone ends at its transition.
+local function trim(cells, fill)
+    while #cells > 0 and cells[#cells].bg == fill and (cells[#cells].text == ' ' or cells[#cells].text == '') do
+        cells[#cells] = nil
+    end
+end
+
+-- A buffer whose cursor is 36% of the way through, for the `%p` of percent segments.
+local lines = {}
+for i = 1, 300 do
+    lines[i] = ''
+end
+
 for _, scene in ipairs(SCENES) do
     for _, row in ipairs(scene.rows) do
         -- Without a UI a window keeps its width when `columns` changes; a new tab takes the new one.
         vim.o.columns = row.columns
         vim.cmd 'tabnew'
         vim.cmd 'silent tabonly'
+        vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+        vim.api.nvim_win_set_cursor(0, { 108, 0 })
+        vim.bo.modified = false
         seamline.setup(row.opts)
         local win = vim.api.nvim_get_current_win()
         if row.inactive then
             vim.cmd 'split'
         end
         row.cells = cells_of(win)
+        if row.trim then
+            trim(row.cells, row.opts.fill)
+        end
         -- Runs what the draw scheduled, such as the notification of a failing segment.
         vim.wait(10)
         local errs = require('seamline.errors').list()
@@ -460,7 +506,8 @@ for _, scene in ipairs(SCENES) do
         end, row.cells)
         print(('%-12s %-18s |%s|'):format(scene.name, row.caption, table.concat(text)))
     end
-    local f = assert(io.open(dir .. '/' .. scene.name .. '.svg', 'w'))
+    vim.fn.mkdir(root .. '/' .. scene.dir, 'p')
+    local f = assert(io.open(root .. '/' .. scene.dir .. '/' .. scene.name .. '.svg', 'w'))
     f:write(svg(scene.rows))
     f:close()
 end

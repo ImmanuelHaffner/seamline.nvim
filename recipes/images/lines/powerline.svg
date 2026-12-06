@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1099" height="150" viewBox="0 0 1099 150" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="1099" height="150" rx="10" fill="#1f232b"/>
+<text x="79" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">110 cols</text>
+<g shape-rendering="crispEdges">
+<rect x="93" y="16" width="72" height="22" fill="#81a1c1"/>
+<rect x="165" y="16" width="81" height="22" fill="#d08770"/>
+<rect x="246" y="16" width="450" height="22" fill="#4c566a"/>
+<rect x="696" y="16" width="18" height="22" fill="#3b4252"/>
+<rect x="714" y="16" width="36" height="22" fill="#bf616a"/>
+<rect x="750" y="16" width="27" height="22" fill="#3b4252"/>
+<rect x="777" y="16" width="108" height="22" fill="#434c5e"/>
+<rect x="885" y="16" width="63" height="22" fill="#8fbcbb"/>
+<rect x="948" y="16" width="99" height="22" fill="#88c0d0"/>
+<rect x="1047" y="16" width="36" height="22" fill="#81a1c1"/>
+<path d="M165 16L174 27L165 38Z" fill="#81a1c1"/>
+<path d="M185.5 21V32M190 23.5C190 27 185.5 26 185.5 29.5M184 33.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M188.5 22a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" fill="none" stroke="#2e3440" stroke-width="1.2"/>
+<path d="M246 16L255 27L246 38Z" fill="#d08770"/>
+<path d="M696 16L705 27L696 38Z" fill="#4c566a"/>
+<path d="M714 16L705 27L714 38Z" fill="#bf616a"/>
+<path d="M750 16L759 27L750 38Z" fill="#bf616a"/>
+<path d="M777 16L768 27L777 38Z" fill="#434c5e"/>
+<path d="M804 16L812 27L804 38" fill="none" stroke="#bf616a" stroke-width="1.2"/>
+<path d="M885 16L876 27L885 38Z" fill="#8fbcbb"/>
+<path d="M948 16L939 27L948 38Z" fill="#88c0d0"/>
+<path d="M1047 16L1038 27L1047 38Z" fill="#81a1c1"/>
+<text x="102 111 120 129 138 147" y="31.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="201 210 219 228" y="31.5" fill="#2e3440">main</text>
+<text x="264 273 282 291 300 309 318 327 336 345 354 363 372 381 390 399 408 417 426 435 444 453 462 471 480 489 498 507 516 525 534 543 552 561 570 579 588 597 606 615 624 633 642 660 669 678" y="31.5" fill="#d8dee9">~/src/seamline.nvim/lua/seamline/layout.lua[+]</text>
+<text x="723 732" y="31.5" fill="#2e3440" font-weight="bold">@q</text>
+<text x="786" y="31.5" fill="#8fbcbb">⠹</text>
+<text x="822 831" y="31.5" fill="#bf616a">E2</text>
+<text x="849 858" y="31.5" fill="#ebcb8b">W5</text>
+<text x="894 903 912 921 948 957 966 975 984 993 1056 1065 1074" y="31.5" fill="#2e3440">3/12108,1736%</text>
+</g>
+<text x="79" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">80 cols</text>
+<g shape-rendering="crispEdges">
+<rect x="93" y="48" width="72" height="22" fill="#81a1c1"/>
+<rect x="165" y="48" width="306" height="22" fill="#4c566a"/>
+<rect x="471" y="48" width="18" height="22" fill="#3b4252"/>
+<rect x="489" y="48" width="36" height="22" fill="#bf616a"/>
+<rect x="525" y="48" width="18" height="22" fill="#3b4252"/>
+<rect x="543" y="48" width="72" height="22" fill="#434c5e"/>
+<rect x="615" y="48" width="63" height="22" fill="#8fbcbb"/>
+<rect x="678" y="48" width="99" height="22" fill="#88c0d0"/>
+<rect x="777" y="48" width="36" height="22" fill="#81a1c1"/>
+<path d="M165 48L174 59L165 70Z" fill="#81a1c1"/>
+<path d="M471 48L480 59L471 70Z" fill="#4c566a"/>
+<path d="M489 48L480 59L489 70Z" fill="#bf616a"/>
+<path d="M525 48L534 59L525 70Z" fill="#bf616a"/>
+<path d="M543 48L534 59L543 70Z" fill="#434c5e"/>
+<path d="M615 48L606 59L615 70Z" fill="#8fbcbb"/>
+<path d="M678 48L669 59L678 70Z" fill="#88c0d0"/>
+<path d="M777 48L768 59L777 70Z" fill="#81a1c1"/>
+<text x="102 111 120 129 138 147" y="63.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="183 192 201 210 219 228 237 246 255 264 273 282 291 300 309 318 327 336 345 354 363 372 381 390 399 408 417 435 444 453" y="63.5" fill="#d8dee9">~/s/s/l/seamline/layout.lua[+]</text>
+<text x="498 507" y="63.5" fill="#2e3440" font-weight="bold">@q</text>
+<text x="552 561" y="63.5" fill="#bf616a">E2</text>
+<text x="579 588" y="63.5" fill="#ebcb8b">W5</text>
+<text x="624 633 642 651 678 687 696 705 714 723 786 795 804" y="63.5" fill="#2e3440">3/12108,1736%</text>
+</g>
+<text x="79" y="94.5" text-anchor="end" font-size="13" fill="#8a93a5">52 cols</text>
+<g shape-rendering="crispEdges">
+<rect x="93" y="80" width="72" height="22" fill="#81a1c1"/>
+<rect x="165" y="80" width="171" height="22" fill="#4c566a"/>
+<rect x="336" y="80" width="18" height="22" fill="#3b4252"/>
+<rect x="354" y="80" width="36" height="22" fill="#bf616a"/>
+<rect x="390" y="80" width="18" height="22" fill="#3b4252"/>
+<rect x="408" y="80" width="63" height="22" fill="#8fbcbb"/>
+<rect x="471" y="80" width="90" height="22" fill="#88c0d0"/>
+<path d="M165 80L174 91L165 102Z" fill="#81a1c1"/>
+<path d="M336 80L345 91L336 102Z" fill="#4c566a"/>
+<path d="M354 80L345 91L354 102Z" fill="#bf616a"/>
+<path d="M390 80L399 91L390 102Z" fill="#bf616a"/>
+<path d="M408 80L399 91L408 102Z" fill="#8fbcbb"/>
+<path d="M471 80L462 91L471 102Z" fill="#88c0d0"/>
+<text x="102 111 120 129 138 147" y="95.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="183 192 201 210 219 228 237 246 255 264 273 282 300 309 318" y="95.5" fill="#d8dee9">…/layout.lua[+]</text>
+<text x="363 372" y="95.5" fill="#2e3440" font-weight="bold">@q</text>
+<text x="417 426 435 444 471 480 489 498 507 516" y="95.5" fill="#2e3440">3/12108,17</text>
+</g>
+<text x="79" y="126.5" text-anchor="end" font-size="13" fill="#8a93a5">inactive</text>
+<g shape-rendering="crispEdges">
+<rect x="93" y="112" width="441" height="22" fill="#2e3440"/>
+<rect x="534" y="112" width="459" height="22" fill="#3b4252"/>
+<rect x="993" y="112" width="90" height="22" fill="#2e3440"/>
+<path d="M534 112L543 123L534 134Z" fill="#2e3440"/>
+<path d="M993 112L984 123L993 134Z" fill="#2e3440"/>
+<text x="102 111 120 129 138 147 156 165 174 183 192 201 210 219 228 237 246 255 264 273 282 291 300 309 318 327 336 345 354 363 372 381 390 399 408 417 426 435 444 453 462 471 480 498 507 516 993 1002 1011 1020 1029 1038" y="127.5" fill="#616e88">~/src/seamline.nvim/lua/seamline/layout.lua[+]108,17</text>
+</g>
+</svg>

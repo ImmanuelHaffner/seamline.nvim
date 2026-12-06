@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="247" height="118" viewBox="0 0 247 118" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="247" height="118" rx="10" fill="#1f232b"/>
+<text x="118" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">all kinds</text>
+<g shape-rendering="crispEdges">
+<rect x="132" y="16" width="90" height="22" fill="#434c5e"/>
+<rect x="222" y="16" width="9" height="22" fill="#1f232b"/>
+<path d="M222 16L231 27L222 38Z" fill="#434c5e"/>
+<text x="141 150" y="31.5" fill="#a3be8c">+2</text>
+<text x="168 177" y="31.5" fill="#ebcb8b">~3</text>
+<text x="195 204" y="31.5" fill="#81a1c1">?1</text>
+</g>
+<text x="118" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">narrow</text>
+<g shape-rendering="crispEdges">
+<rect x="132" y="48" width="36" height="22" fill="#434c5e"/>
+<rect x="168" y="48" width="9" height="22" fill="#1f232b"/>
+<path d="M168 48L177 59L168 70Z" fill="#434c5e"/>
+<text x="141 150" y="63.5" fill="#d8dee9">±6</text>
+</g>
+<text x="118" y="94.5" text-anchor="end" font-size="13" fill="#8a93a5">modified only</text>
+<g shape-rendering="crispEdges">
+<rect x="132" y="80" width="36" height="22" fill="#434c5e"/>
+<rect x="168" y="80" width="9" height="22" fill="#1f232b"/>
+<path d="M168 80L177 91L168 102Z" fill="#434c5e"/>
+<text x="141 150" y="95.5" fill="#ebcb8b">~4</text>
+</g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="244" height="86" viewBox="0 0 244 86" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="244" height="86" rx="10" fill="#1f232b"/>
+<text x="79" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">over ssh</text>
+<g shape-rendering="crispEdges">
+<rect x="93" y="16" width="126" height="22" fill="#bf616a"/>
+<rect x="219" y="16" width="9" height="22" fill="#1f232b"/>
+<path d="M219 16L228 27L219 38Z" fill="#bf616a"/>
+<text x="102 111 120 138 147 156 165 174 183 192 201" y="31.5" fill="#2e3440" font-weight="bold">sshbuild-07</text>
+</g>
+<text x="79" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">narrow</text>
+<g shape-rendering="crispEdges">
+<rect x="93" y="48" width="45" height="22" fill="#bf616a"/>
+<rect x="138" y="48" width="9" height="22" fill="#1f232b"/>
+<path d="M138 48L147 59L138 70Z" fill="#bf616a"/>
+<text x="102 111 120" y="63.5" fill="#2e3440" font-weight="bold">ssh</text>
+</g>
+</svg>

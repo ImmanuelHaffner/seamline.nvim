@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="118" viewBox="0 0 232 118" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="232" height="118" rx="10" fill="#1f232b"/>
+<text x="94" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">all kinds</text>
+<g shape-rendering="crispEdges">
+<rect x="108" y="16" width="99" height="22" fill="#3b4252"/>
+<rect x="207" y="16" width="9" height="22" fill="#1f232b"/>
+<path d="M207 16L216 27L207 38Z" fill="#3b4252"/>
+<text x="117 126 135" y="31.5" fill="#a3be8c">+12</text>
+<text x="153 162" y="31.5" fill="#ebcb8b">~3</text>
+<text x="180 189" y="31.5" fill="#bf616a">-7</text>
+</g>
+<text x="94" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">narrow</text>
+<g shape-rendering="crispEdges">
+<rect x="108" y="48" width="45" height="22" fill="#3b4252"/>
+<rect x="153" y="48" width="9" height="22" fill="#1f232b"/>
+<path d="M153 48L162 59L153 70Z" fill="#3b4252"/>
+<text x="117 126 135" y="63.5" fill="#d8dee9">±22</text>
+</g>
+<text x="94" y="94.5" text-anchor="end" font-size="13" fill="#8a93a5">added only</text>
+<g shape-rendering="crispEdges">
+<rect x="108" y="80" width="36" height="22" fill="#3b4252"/>
+<rect x="144" y="80" width="9" height="22" fill="#1f232b"/>
+<path d="M144 80L153 91L144 102Z" fill="#3b4252"/>
+<text x="117 126" y="95.5" fill="#a3be8c">+5</text>
+</g>
+</svg>

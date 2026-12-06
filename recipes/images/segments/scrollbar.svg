@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="169" height="150" viewBox="0 0 169 150" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="169" height="150" rx="10" fill="#1f232b"/>
+<text x="94" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">top</text>
+<g shape-rendering="crispEdges">
+<rect x="108" y="16" width="36" height="22" fill="#434c5e"/>
+<rect x="144" y="16" width="9" height="22" fill="#1f232b"/>
+<path d="M117 35.25L126 35.25L126 38L117 38Z" fill="#88c0d0"/>
+<path d="M126 35.25L135 35.25L135 38L126 38Z" fill="#88c0d0"/>
+<path d="M144 16L153 27L144 38Z" fill="#434c5e"/>
+</g>
+<text x="94" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">a third</text>
+<g shape-rendering="crispEdges">
+<rect x="108" y="48" width="36" height="22" fill="#434c5e"/>
+<rect x="144" y="48" width="9" height="22" fill="#1f232b"/>
+<path d="M117 61.75L126 61.75L126 70L117 70Z" fill="#88c0d0"/>
+<path d="M126 61.75L135 61.75L135 70L126 70Z" fill="#88c0d0"/>
+<path d="M144 48L153 59L144 70Z" fill="#434c5e"/>
+</g>
+<text x="94" y="94.5" text-anchor="end" font-size="13" fill="#8a93a5">two thirds</text>
+<g shape-rendering="crispEdges">
+<rect x="108" y="80" width="36" height="22" fill="#434c5e"/>
+<rect x="144" y="80" width="9" height="22" fill="#1f232b"/>
+<path d="M117 85.5L126 85.5L126 102L117 102Z" fill="#88c0d0"/>
+<path d="M126 85.5L135 85.5L135 102L126 102Z" fill="#88c0d0"/>
+<path d="M144 80L153 91L144 102Z" fill="#434c5e"/>
+</g>
+<text x="94" y="126.5" text-anchor="end" font-size="13" fill="#8a93a5">bottom</text>
+<g shape-rendering="crispEdges">
+<rect x="108" y="112" width="36" height="22" fill="#434c5e"/>
+<rect x="144" y="112" width="9" height="22" fill="#1f232b"/>
+<path d="M117 112L126 112L126 134L117 134Z" fill="#88c0d0"/>
+<path d="M126 112L135 112L135 134L126 134Z" fill="#88c0d0"/>
+<path d="M144 112L153 123L144 134Z" fill="#434c5e"/>
+</g>
+</svg>
