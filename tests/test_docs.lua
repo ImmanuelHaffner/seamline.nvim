@@ -78,7 +78,7 @@ T[':help seamline opens the help file'] = function()
 end
 
 T['the README quick start runs'] = function()
-    local block = read('README.md'):match '## Quick start.-```lua\n(.-)\n```'
+    local block = read('README.md'):match '\n## [^\n]*Quick start\n.-```lua\n(.-)\n```'
     assert(block, 'README.md has no lua block under Quick start')
     child.lua(
         [[

@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="214" viewBox="0 0 780 214" font-family="'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15">
+<rect width="780" height="214" rx="10" fill="#1f232b"/>
+<text x="102" y="30.5" text-anchor="end" font-size="13" fill="#8a93a5">default</text>
+<g shape-rendering="crispEdges">
+<rect x="116" y="16" width="72" height="22" fill="#81a1c1"/>
+<rect x="188" y="16" width="198" height="22" fill="#4c566a"/>
+<rect x="386" y="16" width="189" height="22" fill="#434c5e"/>
+<rect x="575" y="16" width="45" height="22" fill="#3b4252"/>
+<rect x="620" y="16" width="99" height="22" fill="#88c0d0"/>
+<rect x="719" y="16" width="45" height="22" fill="#5e81ac"/>
+<path d="M188 16L197 27L188 38Z" fill="#81a1c1"/>
+<path d="M386 16L395 27L386 38Z" fill="#4c566a"/>
+<path d="M406.5 21V32M411 23.5C411 27 406.5 26 406.5 29.5M405 33.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M409.5 22a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" fill="none" stroke="#d08770" stroke-width="1.2"/>
+<path d="M575 16L584 27L575 38Z" fill="#434c5e"/>
+<path d="M620 16L611 27L620 38Z" fill="#88c0d0"/>
+<path d="M719 16L710 27L719 38Z" fill="#5e81ac"/>
+<text x="125 134 143 152 161 170" y="31.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="206 215 224 233 242 251 260 269 278 287 296 305 314 323 332 341 350 359 368" y="31.5" fill="#eceff4">~/src/seamline.nvim</text>
+<text x="422 431 440 449 458 467 476 485 494 503 512 521 530 539 548 557" y="31.5" fill="#d08770">feat/transitions</text>
+<text x="629 638 647 656 665 674" y="31.5" fill="#2e3440">128:17</text>
+<text x="728 737 746" y="31.5" fill="#eceff4">36%</text>
+</g>
+<text x="102" y="62.5" text-anchor="end" font-size="13" fill="#8a93a5">same</text>
+<g shape-rendering="crispEdges">
+<rect x="116" y="48" width="72" height="22" fill="#81a1c1"/>
+<rect x="188" y="48" width="387" height="22" fill="#4c566a"/>
+<rect x="575" y="48" width="45" height="22" fill="#3b4252"/>
+<rect x="620" y="48" width="99" height="22" fill="#88c0d0"/>
+<rect x="719" y="48" width="45" height="22" fill="#5e81ac"/>
+<path d="M188 48L197 59L188 70Z" fill="#81a1c1"/>
+<path d="M386 48L394 59L386 70" fill="none" stroke="#eceff4" stroke-width="1.2"/>
+<path d="M406.5 53V64M411 55.5C411 59 406.5 58 406.5 61.5M405 65.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M409.5 54a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" fill="none" stroke="#d08770" stroke-width="1.2"/>
+<path d="M575 48L584 59L575 70Z" fill="#4c566a"/>
+<path d="M620 48L611 59L620 70Z" fill="#88c0d0"/>
+<path d="M719 48L710 59L719 70Z" fill="#5e81ac"/>
+<text x="125 134 143 152 161 170" y="63.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="206 215 224 233 242 251 260 269 278 287 296 305 314 323 332 341 350 359 368" y="63.5" fill="#eceff4">~/src/seamline.nvim</text>
+<text x="422 431 440 449 458 467 476 485 494 503 512 521 530 539 548 557" y="63.5" fill="#d08770">feat/transitions</text>
+<text x="629 638 647 656 665 674" y="63.5" fill="#2e3440">128:17</text>
+<text x="728 737 746" y="63.5" fill="#eceff4">36%</text>
+</g>
+<text x="102" y="94.5" text-anchor="end" font-size="13" fill="#8a93a5">rounded</text>
+<g shape-rendering="crispEdges">
+<rect x="116" y="80" width="72" height="22" fill="#81a1c1"/>
+<rect x="188" y="80" width="198" height="22" fill="#4c566a"/>
+<rect x="386" y="80" width="189" height="22" fill="#434c5e"/>
+<rect x="575" y="80" width="45" height="22" fill="#3b4252"/>
+<rect x="620" y="80" width="99" height="22" fill="#88c0d0"/>
+<rect x="719" y="80" width="45" height="22" fill="#5e81ac"/>
+<path d="M188 80A9 11 0 0 1 188 102Z" fill="#81a1c1"/>
+<path d="M386 80A9 11 0 0 1 386 102Z" fill="#4c566a"/>
+<path d="M406.5 85V96M411 87.5C411 91 406.5 90 406.5 93.5M405 97.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M409.5 86a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" fill="none" stroke="#d08770" stroke-width="1.2"/>
+<path d="M575 80A9 11 0 0 1 575 102Z" fill="#434c5e"/>
+<path d="M620 80A9 11 0 0 0 620 102Z" fill="#88c0d0"/>
+<path d="M719 80A9 11 0 0 0 719 102Z" fill="#5e81ac"/>
+<text x="125 134 143 152 161 170" y="95.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="206 215 224 233 242 251 260 269 278 287 296 305 314 323 332 341 350 359 368" y="95.5" fill="#eceff4">~/src/seamline.nvim</text>
+<text x="422 431 440 449 458 467 476 485 494 503 512 521 530 539 548 557" y="95.5" fill="#d08770">feat/transitions</text>
+<text x="629 638 647 656 665 674" y="95.5" fill="#2e3440">128:17</text>
+<text x="728 737 746" y="95.5" fill="#eceff4">36%</text>
+</g>
+<text x="102" y="126.5" text-anchor="end" font-size="13" fill="#8a93a5">slanted</text>
+<g shape-rendering="crispEdges">
+<rect x="116" y="112" width="72" height="22" fill="#81a1c1"/>
+<rect x="188" y="112" width="198" height="22" fill="#4c566a"/>
+<rect x="386" y="112" width="189" height="22" fill="#434c5e"/>
+<rect x="575" y="112" width="45" height="22" fill="#3b4252"/>
+<rect x="620" y="112" width="99" height="22" fill="#88c0d0"/>
+<rect x="719" y="112" width="45" height="22" fill="#5e81ac"/>
+<path d="M188 112L197 112L188 134Z" fill="#81a1c1"/>
+<path d="M386 112L395 112L386 134Z" fill="#4c566a"/>
+<path d="M406.5 117V128M411 119.5C411 123 406.5 122 406.5 125.5M405 129.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M409.5 118a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" fill="none" stroke="#d08770" stroke-width="1.2"/>
+<path d="M575 112L584 112L575 134Z" fill="#434c5e"/>
+<path d="M620 112L620 134L611 134Z" fill="#88c0d0"/>
+<path d="M719 112L719 134L710 134Z" fill="#5e81ac"/>
+<text x="125 134 143 152 161 170" y="127.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="206 215 224 233 242 251 260 269 278 287 296 305 314 323 332 341 350 359 368" y="127.5" fill="#eceff4">~/src/seamline.nvim</text>
+<text x="422 431 440 449 458 467 476 485 494 503 512 521 530 539 548 557" y="127.5" fill="#d08770">feat/transitions</text>
+<text x="629 638 647 656 665 674" y="127.5" fill="#2e3440">128:17</text>
+<text x="728 737 746" y="127.5" fill="#eceff4">36%</text>
+</g>
+<text x="102" y="158.5" text-anchor="end" font-size="13" fill="#8a93a5">edges</text>
+<g shape-rendering="crispEdges">
+<rect x="116" y="144" width="9" height="22" fill="#3b4252"/>
+<rect x="125" y="144" width="72" height="22" fill="#81a1c1"/>
+<rect x="197" y="144" width="198" height="22" fill="#4c566a"/>
+<rect x="395" y="144" width="189" height="22" fill="#434c5e"/>
+<rect x="584" y="144" width="27" height="22" fill="#3b4252"/>
+<rect x="611" y="144" width="99" height="22" fill="#88c0d0"/>
+<rect x="710" y="144" width="45" height="22" fill="#5e81ac"/>
+<rect x="755" y="144" width="9" height="22" fill="#3b4252"/>
+<path d="M125 144A9 11 0 0 0 125 166Z" fill="#81a1c1"/>
+<path d="M197 144A9 11 0 0 1 197 166Z" fill="#81a1c1"/>
+<path d="M395 144A9 11 0 0 1 395 166Z" fill="#4c566a"/>
+<path d="M415.5 149V160M420 151.5C420 155 415.5 154 415.5 157.5M414 161.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M418.5 150a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" fill="none" stroke="#d08770" stroke-width="1.2"/>
+<path d="M584 144A9 11 0 0 1 584 166Z" fill="#434c5e"/>
+<path d="M611 144A9 11 0 0 0 611 166Z" fill="#88c0d0"/>
+<path d="M710 144A9 11 0 0 0 710 166Z" fill="#5e81ac"/>
+<path d="M755 144A9 11 0 0 1 755 166Z" fill="#5e81ac"/>
+<text x="134 143 152 161 170 179" y="159.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="215 224 233 242 251 260 269 278 287 296 305 314 323 332 341 350 359 368 377" y="159.5" fill="#eceff4">~/src/seamline.nvim</text>
+<text x="431 440 449 458 467 476 485 494 503 512 521 530 539 548 557 566" y="159.5" fill="#d08770">feat/transitions</text>
+<text x="620 629 638 647 656 665" y="159.5" fill="#2e3440">128:17</text>
+<text x="719 728 737" y="159.5" fill="#eceff4">36%</text>
+</g>
+<text x="102" y="190.5" text-anchor="end" font-size="13" fill="#8a93a5">per segment</text>
+<g shape-rendering="crispEdges">
+<rect x="116" y="176" width="72" height="22" fill="#81a1c1"/>
+<rect x="188" y="176" width="189" height="22" fill="#4c566a"/>
+<rect x="377" y="176" width="189" height="22" fill="#434c5e"/>
+<rect x="566" y="176" width="63" height="22" fill="#3b4252"/>
+<rect x="629" y="176" width="90" height="22" fill="#88c0d0"/>
+<rect x="719" y="176" width="45" height="22" fill="#5e81ac"/>
+<path d="M377 176A9 11 0 0 1 377 198Z" fill="#4c566a"/>
+<path d="M397.5 181V192M402 183.5C402 187 397.5 186 397.5 189.5M396 193.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M400.5 182a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0" fill="none" stroke="#d08770" stroke-width="1.2"/>
+<path d="M629 176L629 198L620 198Z" fill="#88c0d0"/>
+<text x="125 134 143 152 161 170" y="191.5" fill="#2e3440" font-weight="bold">NORMAL</text>
+<text x="197 206 215 224 233 242 251 260 269 278 287 296 305 314 323 332 341 350 359" y="191.5" fill="#eceff4">~/src/seamline.nvim</text>
+<text x="413 422 431 440 449 458 467 476 485 494 503 512 521 530 539 548" y="191.5" fill="#d08770">feat/transitions</text>
+<text x="638 647 656 665 674 683" y="191.5" fill="#2e3440">128:17</text>
+<text x="728 737 746" y="191.5" fill="#eceff4">36%</text>
+</g>
+</svg>
