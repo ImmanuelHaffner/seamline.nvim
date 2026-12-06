@@ -78,14 +78,28 @@ T['every recipe is tested'] = function()
     eq(lines, vim.list_extend(vim.list_extend({}, LINES), { 'special' }))
 end
 
-T['the recipes README shows and links every recipe'] = function()
-    local f = assert(io.open(H.root .. '/recipes/README.md'))
-    local readme = f:read '*a'
+local function read(path)
+    local f = assert(io.open(H.root .. '/' .. path))
+    local text = f:read '*a'
     f:close()
+    return text
+end
+
+T['the recipes README shows and links every recipe'] = function()
+    local readme = read 'recipes/README.md'
     for _, kind in ipairs { 'segments', 'lines' } do
         for _, name in ipairs(sorted_names(kind)) do
             H.expect_contains(readme, ('(%s/%s.lua)'):format(kind, name))
             H.expect_contains(readme, ('images/%s/%s.svg'):format(kind, name))
+        end
+    end
+end
+
+T['the top-level README links every recipe'] = function()
+    local readme = read 'README.md'
+    for _, kind in ipairs { 'segments', 'lines' } do
+        for _, name in ipairs(sorted_names(kind)) do
+            H.expect_contains(readme, ('(recipes/%s/%s.lua)'):format(kind, name))
         end
     end
 end

@@ -147,6 +147,8 @@ It may be called again at any time: each call tears down everything the previous
 An invalid configuration changes nothing and is reported with every error at once, each naming the field at fault, such as `segments.cwd.shrink: must not exceed priority (30)`.
 `:h seamline` is the complete reference of every field.
 
+To start from a complete line rather than from scratch, take one of the [line recipes](recipes/README.md#-lines), such as [powerline](recipes/lines/powerline.lua) or [bubbles](recipes/lines/bubbles.lua), and adapt it; see [Recipes](#-recipes).
+
 ## 🧱 Lines
 
 A line arranges segments in three groups, any of which may be empty.
@@ -186,10 +188,12 @@ An overriding `hl` replaces the segment's base style, while chunks keep their ow
 
 Windows that set their own `'statusline'`, such as quickfix lists, are left alone by default.
 `override_local = true` in `setup` takes them over, so lines can match them with `when`, for instance on `ctx.filetype == 'qf'`.
+The [special windows recipe](recipes/README.md#-special-windows) has lines for file trees, oil.nvim, quickfix and location lists, terminals and help, and shows how to put them in front of your own.
 
 ## 🛠️ Writing segments
 
 The core segments are ordinary segment specifications built from the same fields as yours, so everything below applies to both.
+The [segment recipes](recipes/README.md#-segments) are worked examples of these features, each commented with why it is built as it is.
 
 ### 🧬 Anatomy of a segment
 
@@ -577,6 +581,7 @@ lines = {
 A `transitions` table replaces the default whole, so `same` is optional: without it, neighbours of equal background meet without a glyph.
 A segment's `transition`, set on the segment or on its line entry, replaces the line's at the boundaries it owns where backgrounds differ.
 Cells may be several, such as a centred diagonal `{ { '🮞', ink = 'right' }, { '🮜', ink = 'left' } }`, and a gap shrinks to nothing when the line is full, so the two transitions beside it then meet back to back, still correctly coloured.
+The [bubbles](recipes/README.md#-bubbles), [slanted](recipes/README.md#-slanted) and [minimal](recipes/README.md#-minimal) recipes are complete lines in three of these styles.
 
 ## 🧰 Core segments
 
@@ -601,8 +606,34 @@ Their sources in `lua/seamline/segments/` double as examples of the features abo
 
 ## 🍳 Recipes
 
-[`recipes/`](recipes/README.md) holds ready-made lines (powerline, bubbles, slanted, minimal, a global line and lines for special windows) and segments (encoding, filetype with devicons, indent, window options, LSP clients, git status, gitsigns counts, words, a scrollbar, a clock, an SSH marker, lazy.nvim updates), each with images of its variants.
-Use them as they are, compose them, or copy one and adapt it; they are examples rather than API, so they may change in any release.
+[`recipes/`](recipes/README.md) holds ready-made lines and segments, each shown in [its own README](recipes/README.md) at several widths and in each of its variants.
+Use them as they are, compose them into a line of your own, or copy one and adapt it.
+They are examples rather than API: tested, but not covered by semantic versioning, so copy a recipe into your configuration when you want it to stay as it is.
+
+| Line | Look |
+|---|---|
+| [Powerline](recipes/README.md#-powerline) ([source](recipes/lines/powerline.lua)) | Chevrons, with a dimmed line for inactive windows. |
+| [Bubbles](recipes/README.md#-bubbles) ([source](recipes/lines/bubbles.lua)) | Rounded segments with rounded edges, floating on the editor's background. |
+| [Slanted](recipes/README.md#-slanted) ([source](recipes/lines/slanted.lua)) | Diagonal transitions. |
+| [Minimal](recipes/README.md#-minimal) ([source](recipes/lines/minimal.lua)) | Coloured text on the fill, without glyphs or backgrounds. |
+| [Global](recipes/README.md#-global) ([source](recipes/lines/global.lua)) | A dense line for `laststatus=3`. |
+| [Special windows](recipes/README.md#-special-windows) ([source](recipes/lines/special.lua)) | File trees, oil.nvim, quickfix and location lists, terminals and help. |
+
+| Segment | Shows | Demonstrates |
+|---|---|---|
+| [Encoding](recipes/README.md#-encoding) ([source](recipes/segments/encoding.lua)) | Unusual encodings and line endings | Hiding by returning `nil` |
+| [Filetype](recipes/README.md#️-filetype) ([source](recipes/segments/filetype.lua)) | The filetype with its devicon | An optional plugin, chunk colours, variants |
+| [Indent](recipes/README.md#-indent) ([source](recipes/segments/indent.lua)) | Spaces or tabs and their width | `OptionSet` triggers |
+| [Options](recipes/README.md#-options) ([source](recipes/segments/options.lua)) | `spell`, `wrap` and `list` flags | Window scope |
+| [LSP clients](recipes/README.md#-lsp-clients) ([source](recipes/segments/lsp_clients.lua)) | Attached language servers | Three variants |
+| [Git status](recipes/README.md#-git-status) ([source](recipes/segments/git_status.lua)) | Staged, modified and untracked files | An async provider shared per directory with `key` |
+| [Gitsigns](recipes/README.md#-gitsigns) ([source](recipes/segments/gitsigns.lua)) | Lines added, changed and removed | A `User` event whose `target` picks the buffer |
+| [Words](recipes/README.md#-words) ([source](recipes/segments/words.lua)) | Words in prose buffers | `throttle` |
+| [Scrollbar](recipes/README.md#-scrollbar) ([source](recipes/segments/scrollbar.lua)) | Position in the buffer as a block | Cursor events |
+| [Clock](recipes/README.md#-clock) ([source](recipes/segments/clock.lua)) | The time | A function `every` |
+| [Remote](recipes/README.md#️-remote) ([source](recipes/segments/remote.lua)) | The host over SSH | A constant, `on = {}` |
+| [Lazy updates](recipes/README.md#-lazy-updates) ([source](recipes/segments/lazy_updates.lua)) | Pending plugin updates | Refresh on another plugin's events |
+| [Compact mode](recipes/README.md#-compact-mode) ([source](recipes/segments/mode_compact.lua)) | The mode, or its first letter | Adapting a core segment |
 
 <a href="recipes/README.md"><img src="recipes/images/lines/bubbles.svg" alt="The bubbles line recipe at 110, 80 and 52 columns" width="100%"></a>
 
