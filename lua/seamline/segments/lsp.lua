@@ -10,6 +10,7 @@ M.FRAMES = { '⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏
 ---@class seamline.LspTask
 ---@field id string the client's id and the progress token
 ---@field client integer
+---@field token lsp.ProgressToken
 ---@field title string
 ---@field message? string
 ---@field percentage? number
@@ -36,8 +37,10 @@ end
 ---Neovim queues every progress report of a client, and `vim.lsp.status()` joins all those queued since it last ran,
 ---so a server reporting every 50 ms would show its title once per report between two draws. The segment drains the
 ---queues itself instead and keeps one task per progress token, from its first report to its `end`, each report
----updating it. It counts as busy while a task runs, and until `linger` passes after the last one ended or its client
----stopped; the spinner ticks every 100 ms while it is busy.
+---updating it. A queue holds 50 reports and drops the oldest, so an `end` can be lost; a task therefore also ends once
+---its token leaves the client's `progress.pending`, which Neovim updates as each report arrives, or its client stops.
+---It counts as busy while a task runs, and until `linger` passes after the last one ended; the spinner ticks every
+---100 ms while it is busy.
 ---@param opts? table
 ---@return table
 function M.new(opts)
@@ -53,7 +56,7 @@ function M.new(opts)
     local function drain()
         local live, ended = {}, {}
         for _, client in ipairs(vim.lsp.get_clients()) do
-            live[client.id] = true
+            live[client.id] = client
             for progress in client.progress do
                 local value = progress.value
                 -- Anything else is not work done progress and has no format to show.
@@ -66,7 +69,7 @@ function M.new(opts)
                             break
                         end
                     end
-                    local task = tasks[index] or { id = id, client = client.id, title = '' }
+                    local task = tasks[index] or { id = id, client = client.id, token = progress.token, title = '' }
                     -- A report without a message or percentage leaves the previous one valid.
                     task.title = value.title or task.title
                     task.message = value.message or task.message
@@ -82,9 +85,9 @@ function M.new(opts)
                 end
             end
         end
-        -- A client that stopped ends none of its tasks.
         tasks = vim.tbl_filter(function(task)
-            return live[task.client]
+            local client = live[task.client]
+            return client ~= nil and client.progress.pending[task.token] ~= nil
         end, tasks)
         return ended
     end

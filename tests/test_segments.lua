@@ -145,8 +145,9 @@ T['diagnostics counts click through their severity'] = function()
     H.expect_contains(str, '@v:lua.SeamlineClick@')
 end
 
----Stubs `vim.lsp.get_clients` with clients whose progress queues `_G.report(client, token, value)` fills, carrying the
----title of a `begin` over to later reports as Neovim's `$/progress` handler does; `_G.stop(client)` stops one.
+---Stubs `vim.lsp.get_clients` with clients whose progress queues `_G.report(client, token, value)` fills as Neovim's
+---`$/progress` handler does: it tracks running tokens in `progress.pending` and carries the title of a `begin` over to
+---later reports. `_G.stop(client)` stops a client.
 local LSP = [[
     _G.clients = {}
     vim.lsp.get_clients = function() return _G.clients end
@@ -154,14 +155,20 @@ local LSP = [[
         for _, c in ipairs(_G.clients) do
             if c.id == id then return c end
         end
-        local c = { id = id, progress = vim.ringbuf(50), titles = {} }
+        local c = { id = id, progress = vim.ringbuf(50) }
+        c.progress.pending = {}
         table.insert(_G.clients, c)
         return c
     end
     _G.report = function(id, token, value)
-        local c = client(id)
-        if value.kind == 'begin' then c.titles[token] = value.title else value.title = c.titles[token] end
-        c.progress:push { token = token, value = value }
+        local pending = client(id).progress.pending
+        if value.kind == 'begin' then
+            pending[token] = value.title
+        else
+            value.title = pending[token]
+            if value.kind == 'end' then pending[token] = nil end
+        end
+        client(id).progress:push { token = token, value = value }
         vim.api.nvim_exec_autocmds('LspProgress', { pattern = value.kind, modeline = false })
     end
     _G.stop = function(id)
@@ -247,6 +254,18 @@ T['lsp shows a task that began and ended between two draws'] = function()
     eq(text(), ' ⠋ Diagnosing: done ')
     H.advance(child, 1000)
     eq(text(), nil)
+end
+
+T['lsp ends a task whose end the full queue dropped'] = function()
+    setup_lsp()
+    child.lua "_G.report(1, 'a', { kind = 'begin', title = 'indexing' })"
+    eq(text(), ' ⠋ indexing ')
+    child.lua [[
+        _G.report(1, 'a', { kind = 'end' })
+        _G.report(1, 'b', { kind = 'begin', title = 'Loading' })
+        for i = 1, 60 do _G.report(1, 'b', { kind = 'report', message = tostring(i) }) end
+    ]]
+    eq(text(), ' ⠋ Loading: 60 ')
 end
 
 T['lsp drops the tasks of a client that stopped'] = function()
