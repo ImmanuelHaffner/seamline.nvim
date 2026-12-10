@@ -145,31 +145,115 @@ T['diagnostics counts click through their severity'] = function()
     H.expect_contains(str, '@v:lua.SeamlineClick@')
 end
 
----Stubs `vim.lsp.status` to consume `_G.status`, as Neovim's consumes progress messages.
+---Stubs `vim.lsp.get_clients` with clients whose progress queues `_G.report(client, token, value)` fills, carrying the
+---title of a `begin` over to later reports as Neovim's `$/progress` handler does; `_G.stop(client)` stops one.
 local LSP = [[
-    vim.lsp.status = function() local s = _G.status or '' _G.status = '' return s end
-    _G.report = function(msg) _G.status = msg vim.api.nvim_exec_autocmds('LspProgress', {}) end
+    _G.clients = {}
+    vim.lsp.get_clients = function() return _G.clients end
+    local function client(id)
+        for _, c in ipairs(_G.clients) do
+            if c.id == id then return c end
+        end
+        local c = { id = id, progress = vim.ringbuf(50), titles = {} }
+        table.insert(_G.clients, c)
+        return c
+    end
+    _G.report = function(id, token, value)
+        local c = client(id)
+        if value.kind == 'begin' then c.titles[token] = value.title else value.title = c.titles[token] end
+        c.progress:push { token = token, value = value }
+        vim.api.nvim_exec_autocmds('LspProgress', { pattern = value.kind, modeline = false })
+    end
+    _G.stop = function(id)
+        _G.clients = vim.tbl_filter(function(c) return c.id ~= id end, _G.clients)
+        vim.api.nvim_exec_autocmds('LspDetach', { modeline = false })
+    end
 ]]
 
-T['lsp reads its state'] = function()
+---Sets up the lsp segment on the virtual clock with the client stub.
+local function setup_lsp()
     child.lua "require('tests.clock').install()"
     setup 'lsp'
     child.lua(LSP)
+end
+
+T['lsp reads its state'] = function()
+    setup_lsp()
     eq(text(), nil)
-    child.lua "_G.report 'indexing'"
+    child.lua "_G.report(1, 't', { kind = 'begin', title = 'indexing' })"
     eq(text(), ' ⠋ indexing ')
 end
 
 T['lsp ticks only while busy'] = function()
-    child.lua "require('tests.clock').install()"
-    setup 'lsp'
-    child.lua(LSP)
-    child.lua "_G.report 'indexing'"
+    setup_lsp()
+    child.lua "_G.report(1, 't', { kind = 'begin', title = 'indexing' })"
     eq(text(), ' ⠋ indexing ')
     H.advance(child, 100)
     eq(text(), ' ⠙ indexing ')
     H.advance(child, 100)
     eq(text(), ' ⠹ indexing ')
+    child.lua "_G.report(1, 't', { kind = 'end' })"
+    H.advance(child, 1000)
+    eq(text(), nil)
+    eq(child.lua "return require('tests.clock').active()", 0)
+end
+
+T['lsp shows a task until it ends, however long it is silent'] = function()
+    setup_lsp()
+    child.lua "_G.report(1, 't', { kind = 'begin', title = 'indexing' })"
+    H.advance(child, 5000)
+    eq(text():match 'indexing', 'indexing')
+    child.lua "_G.report(1, 't', { kind = 'end' })"
+    eq(text():match 'indexing', 'indexing')
+    H.advance(child, 1000)
+    eq(text(), nil)
+end
+
+T['lsp shows a task once however many reports queued between draws'] = function()
+    setup_lsp()
+    child.lua [[
+        _G.report(1, 't', { kind = 'begin', title = 'Loading workspace', message = '1/4', percentage = 25 })
+        _G.report(1, 't', { kind = 'report', message = '2/4', percentage = 50 })
+        _G.report(1, 't', { kind = 'report', message = '3/4', percentage = 75 })
+    ]]
+    eq(text(), ' ⠋  75%: Loading workspace: 3/4 ')
+end
+
+T['lsp keeps the message of a report that omits it'] = function()
+    setup_lsp()
+    child.lua "_G.report(1, 't', { kind = 'begin', title = 'Loading', message = '1/4', percentage = 25 })"
+    eq(text(), ' ⠋  25%: Loading: 1/4 ')
+    child.lua "_G.report(1, 't', { kind = 'report', percentage = 50 })"
+    eq(text(), ' ⠋  50%: Loading: 1/4 ')
+end
+
+T['lsp shows concurrent tasks side by side'] = function()
+    setup_lsp()
+    child.lua [[
+        _G.report(1, 't', { kind = 'begin', title = 'Loading workspace' })
+        _G.report(2, 't', { kind = 'begin', title = 'Indexing' })
+    ]]
+    eq(text(), ' ⠋ Loading workspace, Indexing ')
+    child.lua "_G.report(1, 't', { kind = 'end' })"
+    eq(text(), ' ⠋ Indexing ')
+end
+
+T['lsp shows a task that began and ended between two draws'] = function()
+    setup_lsp()
+    child.lua [[
+        _G.report(1, 't', { kind = 'begin', title = 'Diagnosing' })
+        _G.report(1, 't', { kind = 'end', message = 'done' })
+    ]]
+    eq(text(), ' ⠋ Diagnosing: done ')
+    H.advance(child, 1000)
+    eq(text(), nil)
+end
+
+T['lsp drops the tasks of a client that stopped'] = function()
+    setup_lsp()
+    child.lua "_G.report(1, 't', { kind = 'begin', title = 'indexing' })"
+    eq(text(), ' ⠋ indexing ')
+    child.lua '_G.stop(1)'
     H.advance(child, 1000)
     eq(text(), nil)
     eq(child.lua "return require('tests.clock').active()", 0)

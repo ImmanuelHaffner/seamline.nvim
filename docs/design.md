@@ -698,7 +698,7 @@ segments = {
 | `file` | Buffer name, `modified`, `readonly` | Adaptive path |
 | `git` | `git` through `vim.system` | Async, keyed by directory; branch or detached HEAD |
 | `diagnostics` | `vim.diagnostic.count()` | One chunk per severity |
-| `lsp` | `vim.lsp.status()`, `LspProgress` | Progress messages, ticking a spinner only while busy |
+| `lsp` | Each client's progress queue, `LspProgress` | One message per progress task, from its first report to its `end`, ticking a spinner only while busy |
 | `search` | `searchcount()` | Current and total matches |
 | `macro` | `reg_recording()` | Hidden unless recording |
 | `showcmd` | `%S` | Slot |

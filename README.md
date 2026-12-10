@@ -595,7 +595,7 @@ Their options are merged over the defaults, lists such as `on` are replaced whol
 | `file` | The buffer's name | `modified` (` [+]`), `readonly` (` [RO]`), `noname` | Shortens like `cwd`. |
 | `git` | The branch, or `HEAD detached at <sha>` | `icon` | Async, shared per directory, hidden outside a repository; variants with and without the name; priority 20. |
 | `diagnostics` | Counts per severity, coloured by the `Diagnostic*` groups | `labels` | Counts are clickable through handlers named `errors`, `warnings`, `info` and `hints`. |
-| `lsp` | Language server progress with a spinner | `frames`, `linger` (1000 ms) | Ticks only while servers report progress. |
+| `lsp` | Language server progress, one message per task, with a spinner | `frames`, `linger` (1000 ms) | A task shows from its first report to its end; the spinner ticks only while one runs. |
 | `search` | Current and total matches | | Current window only. |
 | `macro` | The register being recorded | | Hidden unless recording. |
 | `showcmd` | `%S` in a 10-cell slot | | Needs `showcmdloc=statusline`. |

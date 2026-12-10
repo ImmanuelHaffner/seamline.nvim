@@ -376,9 +376,10 @@ such as `on`, are replaced whole. Any segment field may be overridden. >lua
                      groups. Option: `labels`, four strings. Counts are
                      clickable through handlers named `errors`, `warnings`,
                      `info` and `hints`.
-  lsp{opts}          Language server progress with a spinner that ticks only
-                     while busy. Options: `frames`, `linger` (ms a message
-                     stays, 1000).
+  lsp{opts}          Language server progress, one message per task from its
+                     first report to its end, with a spinner that ticks only
+                     while busy. Options: `frames`, `linger` (ms the last
+                     message stays once no task runs, 1000).
   search{opts}       Current and total matches, in the current window.
   macro{opts}        The register being recorded; hidden otherwise.
   showcmd{opts}      A slot holding `%S`; set 'showcmdloc' to `statusline`.
