@@ -363,7 +363,8 @@ such as `on`, are replaced whole. Any segment field may be overridden. >lua
                      and `colors`, merged over the defaults by mode and by
                      name, and `fg`.
   cwd{opts}          The window's working directory, folders shortened as
-                     width runs out.
+                     width runs out. Keyed by directory, so it follows even
+                     a change of directory made under |:noautocmd|.
   file{opts}         The buffer's file name, shortened like `cwd`, with
                      markers. Options: `modified` (` [+]`), `readonly`
                      (` [RO]`), `noname` (`[No Name]`).

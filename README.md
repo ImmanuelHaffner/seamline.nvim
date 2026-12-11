@@ -591,7 +591,7 @@ Their options are merged over the defaults, lists such as `on` are replaced whol
 | Segment | Shows | Options | Notes |
 |---|---|---|---|
 | `mode` | The mode's name, coloured per mode | `names`, `colors`, `fg` | Priority 100. |
-| `cwd` | The window's working directory | | Folders abbreviate, then drop behind `…`, as width runs out. |
+| `cwd` | The window's working directory | | Folders abbreviate, then drop behind `…`, as width runs out. Keyed by directory, so it follows even a change of directory made under `noautocmd`. |
 | `file` | The buffer's name | `modified` (` [+]`), `readonly` (` [RO]`), `noname` | Shortens like `cwd`. |
 | `git` | The branch, or `HEAD detached at <sha>` | `icon` | Async, shared per directory, hidden outside a repository; variants with and without the name; priority 20. |
 | `diagnostics` | Counts per severity, coloured by the `Diagnostic*` groups | `labels` | Counts are clickable through handlers named `errors`, `warnings`, `info` and `hints`. |

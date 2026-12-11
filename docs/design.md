@@ -51,6 +51,7 @@ require'seamline'.setup{
         },
         cwd = {
             scope = 'win',                      -- :lcd makes the cwd per window
+            key = function(ctx) return ctx.cwd end,  -- follows even a cd that fires no DirChanged
             on = 'DirChanged',
             provider = function(ctx) return ctx.cwd end,
             fit = function(path, ctx, width)    -- adaptive: as much of the path as fits
@@ -694,7 +695,7 @@ segments = {
 | Segment | Reads | Shape |
 |---|---|---|
 | `mode` | `nvim_get_mode()` | Name and colour per mode |
-| `cwd` | `getcwd()` per window | Adaptive, shortening folders as width runs out |
+| `cwd` | `getcwd()` per window | Keyed by directory, so a change of directory that fires no `DirChanged` still shows; adaptive, shortening folders as width runs out |
 | `file` | Buffer name, `modified`, `readonly` | Adaptive path |
 | `git` | `git` through `vim.system` | Async, keyed by directory; branch or detached HEAD |
 | `diagnostics` | `vim.diagnostic.count()` | One chunk per severity |

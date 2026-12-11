@@ -10,6 +10,11 @@ local M = {}
 function M.new(opts)
     return util.merge({
         scope = 'win',
+        -- Keyed by the directory rather than the window: a window's cwd can change without `DirChanged`, under
+        -- `noautocmd` or from `nvim_win_call`, and the key is derived anew on every draw.
+        key = function(ctx)
+            return ctx.cwd
+        end,
         on = 'DirChanged',
         provider = function(ctx)
             return ctx.cwd

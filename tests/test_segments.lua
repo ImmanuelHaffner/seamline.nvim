@@ -78,6 +78,15 @@ T['cwd reads its state'] = function()
     eq({ text(wins[1]), text(wins[2]) }, { ' ~/project/src ', ' ~/project ' })
 end
 
+T['cwd follows a change of directory that fires no DirChanged'] = function()
+    setup 'cwd'
+    eq(text(), ' ~/project ')
+    child.cmd 'noautocmd lcd src'
+    eq(text(), ' ~/project/src ')
+    child.cmd 'noautocmd lcd ..'
+    eq(text(), ' ~/project ')
+end
+
 T['cwd shortens folders as width runs out'] = function()
     child.lua(PRELUDE)
     local fit = function(width)
