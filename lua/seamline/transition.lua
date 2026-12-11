@@ -20,6 +20,7 @@ local FILL, EDGE = layout.FILL, layout.EDGE
 ---The line fields transitions read; `fill` is a resolved colour.
 ---@class seamline.TransitionLine
 ---@field transitions seamline.Transitions
+---@field terminators? seamline.Terminators
 ---@field edges boolean
 ---@field fill? string
 
@@ -36,18 +37,26 @@ local FILL, EDGE = layout.FILL, layout.EDGE
 
 local NONE = {}
 
+---The terminator `side` of the group `el` belongs to, if the line sets one.
+---@return seamline.Cell[]?
+local function terminator(el, side, line)
+    local by_group = line.terminators and line.terminators[el.group]
+    return by_group and by_group[side]
+end
+
 ---Finds the owner of the boundary between `a` and `b` and the style it draws in.
 ---@return boolean? owner_is_a nil: the boundary has no transition
 ---@return 'left'|'right'|nil style
 local function owner(a, b, line)
     if a == EDGE then
-        if b == FILL or not line.edges then
+        -- A terminator for the outer edge asks for a transition there, whatever `edges` says.
+        if b == FILL or not (line.edges or terminator(b, 'left', line)) then
             return nil
         end
         return false, 'right'
     end
     if b == EDGE then
-        if a == FILL or not line.edges then
+        if a == FILL or not (line.edges or terminator(a, 'right', line)) then
             return nil
         end
         return true, 'left'
@@ -99,8 +108,15 @@ local function choose(a, b, line)
     if lc == rc then
         return line.transitions.same or NONE, owner_is_a, lc, rc
     end
-    local own = owner_is_a and a or b
-    return own.transition or line.transitions[style], owner_is_a, lc, rc
+    -- A boundary against a gap or an edge ends the owner's group, so its terminator applies there.
+    local own, other, side
+    if owner_is_a then
+        own, other, side = a, b, 'right'
+    else
+        own, other, side = b, a, 'left'
+    end
+    local term = (other == FILL or other == EDGE) and terminator(own, side, line) or nil
+    return term or own.transition or line.transitions[style], owner_is_a, lc, rc
 end
 
 ---Cells of the boundary between two neighbours of the visible sequence, each a `seamline.Side`, `layout.FILL`

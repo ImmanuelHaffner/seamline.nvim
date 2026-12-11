@@ -69,7 +69,7 @@ require('seamline').setup({opts})
                       With true, seamline sets |g:qf_disable_statusline| and
                       clears window-local values other than its own, so lines
                       can match those windows with `when`.
-      fill, edges, transitions, centering
+      fill, edges, transitions, terminators, centering
                       Defaults for every line; see |seamline-lines|.
 
 Example: >lua
@@ -110,6 +110,14 @@ Fields:
                 right of the centre), `right` (in the right group, and left of
                 the centre), and `same` (between equal backgrounds; optional).
                 A table given here replaces the default whole.
+  terminators   Cells that end a group, by group and end:
+                `{ left = { left?, right? }, center = ..., right = ... }`.
+                Each replaces the transition between the group's first or
+                last visible segment and a gap or the line's edge, so the
+                group keeps its ends whichever segments are hidden. An edge
+                terminator draws even with `edges` false. A terminator wins
+                over a segment's own `transition`; equal backgrounds still
+                draw `same`. Replaces the inherited table whole; default none.
   centering     `'window'` (default): the centre sits on the window's axis,
                 or in the gap when a side reaches past its half. `'gap'`:
                 always in the gap.
@@ -123,6 +131,15 @@ inks it; `ink = 'fg'` uses the owner's foreground instead. The defaults: >lua
         left  = { { '\u{e0b0}', ink = 'left' } },
         right = { { '\u{e0b2}', ink = 'right' } },
         same  = { { '\u{e0b1}', ink = 'fg' } },
+    }
+<
+Pills, every group rounded against its gaps: >lua
+    local open = { { '\u{e0b6}', ink = 'right' } }
+    local close = { { '\u{e0b4}', ink = 'left' } }
+    terminators = {
+        left = { right = close },
+        center = { left = open, right = close },
+        right = { left = open },
     }
 <
 The draw context `when` receives has: `win`, `buf`, `tab`, `cwd`,

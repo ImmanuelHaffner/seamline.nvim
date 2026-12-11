@@ -522,6 +522,15 @@ local function generate(rng)
         },
     }
     line.transitions = transitions ~= 'default' and transitions or nil
+    if rng.int(0, 1) == 1 then
+        line.terminators = {}
+        for _, group in ipairs { 'left', 'center', 'right' } do
+            line.terminators[group] = {
+                left = rng.int(0, 1) == 1 and { { glyph = '(', ink = 'right' } } or nil,
+                right = rng.int(0, 1) == 1 and { { glyph = ')', ink = 'left' }, { glyph = ']', ink = 'right' } } or nil,
+            }
+        end
+    end
     line.edges = rng.int(0, 1) == 1
     line.fill = rng.int(0, 1) == 1 and 'StatusLine' or palette[rng.int(1, #palette)]
     if n == 0 then
@@ -554,9 +563,15 @@ local BUILD = [[
         }
     end
     -- Cells travel as { glyph, ink } tables, since tables mixing list and named fields cannot cross RPC.
+    local function to_cells(cells) return vim.tbl_map(function(cell) return { cell.glyph, ink = cell.ink } end, cells) end
     if data.line.transitions then
         for side, cells in pairs(data.line.transitions) do
-            data.line.transitions[side] = vim.tbl_map(function(cell) return { cell.glyph, ink = cell.ink } end, cells)
+            data.line.transitions[side] = to_cells(cells)
+        end
+    end
+    for _, ends in pairs(data.line.terminators or {}) do
+        for side, cells in pairs(ends) do
+            ends[side] = to_cells(cells)
         end
     end
     setup { segments = segments, lines = { data.line } }

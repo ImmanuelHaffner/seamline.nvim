@@ -144,6 +144,19 @@ T['default transitions are powerline arrows'] = function()
     })
 end
 
+T['terminators are normalised to cells and default to none'] = function()
+    local c = normalize(config(function(o)
+        o.terminators = { left = { right = { { ')', ink = 'left' } } }, center = { left = { { '(', ink = 'right' } } } }
+        o.lines = { { left = { 'x' } }, { terminators = {}, left = { 'x' } } }
+    end))
+    eq(c.lines[1].terminators, {
+        left = { right = { { glyph = ')', ink = 'left' } } },
+        center = { left = { { glyph = '(', ink = 'right' } } },
+    })
+    eq(c.lines[2].terminators, {})
+    eq(normalize(config()).lines[1].terminators, {})
+end
+
 T['on is normalised to triggers'] = MiniTest.new_set {
     parametrize = {
         { 'DirChanged', { { event = 'DirChanged' } } },
@@ -303,6 +316,14 @@ T['every rejection the design names'] = MiniTest.new_set {
           function(o) o.segments.x.hl = { bold = 1 } end },
         { 'transitions without right', 'transitions.right: is required',
           function(o) o.transitions = { left = { { '>', ink = 'left' } } } end },
+        { 'terminators not a table', 'terminators: must be a table { left?, center?, right? }',
+          function(o) o.terminators = ')' end },
+        { 'terminator of an unknown group', 'lines[1].terminators.middle: unknown field',
+          function(o) o.lines[1].terminators = { middle = {} } end },
+        { 'terminator of an unknown end', 'terminators.left.after: unknown field',
+          function(o) o.terminators = { left = { after = {} } } end },
+        { 'terminator cell without ink', 'terminators.right.left[1].ink: is required',
+          function(o) o.terminators = { right = { left = { { '(' } } } } end },
         { 'cell without ink', 'segments.x.transition[1].ink: is required',
           function(o) o.segments.x.transition = { { '|' } } end },
         { 'cell with unknown ink', "segments.x.transition[1].ink: must be one of 'left', 'right', 'fg'",

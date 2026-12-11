@@ -12,6 +12,16 @@ local M = {}
 ---@field right seamline.Cell[]
 ---@field same? seamline.Cell[]
 
+---Cells that end a group: each replaces the transition at the group's outer boundary on that side.
+---@class seamline.GroupTerminators
+---@field left? seamline.Cell[]
+---@field right? seamline.Cell[]
+
+---@class seamline.Terminators
+---@field left? seamline.GroupTerminators
+---@field center? seamline.GroupTerminators
+---@field right? seamline.GroupTerminators
+
 ---@class seamline.Trigger
 ---@field event string
 ---@field pattern? string|string[]
@@ -64,6 +74,7 @@ local M = {}
 ---@field fill string
 ---@field edges boolean
 ---@field transitions seamline.Transitions
+---@field terminators seamline.Terminators
 ---@field centering 'window'|'gap'
 
 ---@class seamline.Config
@@ -77,8 +88,9 @@ M.DEFAULT_TRANSITIONS = {
     same = { { glyph = '\u{e0b1}', ink = 'fg' } },
 }
 
-local SETUP_FIELDS = { 'segments', 'lines', 'override_local', 'fill', 'edges', 'transitions', 'centering' }
-local LINE_FIELDS = { 'when', 'left', 'center', 'right', 'fill', 'edges', 'transitions', 'centering' }
+local SETUP_FIELDS =
+    { 'segments', 'lines', 'override_local', 'fill', 'edges', 'transitions', 'terminators', 'centering' }
+local LINE_FIELDS = { 'when', 'left', 'center', 'right', 'fill', 'edges', 'transitions', 'terminators', 'centering' }
 local SEGMENT_FIELDS = {
     'provider',
     'async',
@@ -302,6 +314,29 @@ local function normalize_transitions(errs, path, t)
     return out
 end
 
+---@return seamline.Terminators|nil
+local function normalize_terminators(errs, path, t)
+    if not check_type(errs, path, t, TABLE, 'a table { left?, center?, right? }') then
+        return nil
+    end
+    check_fields(errs, path, t, GROUPS)
+    local out = {}
+    for _, group in ipairs(GROUPS) do
+        local group_path = field_path(path, group)
+        if check_type(errs, group_path, t[group], TABLE, 'a table { left?, right? }') and t[group] then
+            check_fields(errs, group_path, t[group], { 'left', 'right' })
+            local ends = {}
+            for _, side in ipairs { 'left', 'right' } do
+                if t[group][side] ~= nil then
+                    ends[side] = normalize_cells(errs, field_path(group_path, side), t[group][side])
+                end
+            end
+            out[group] = ends
+        end
+    end
+    return out
+end
+
 local function check_event(errs, path, event)
     if type(event) ~= 'string' then
         errs:add(path, 'must be an event name')
@@ -519,6 +554,10 @@ local function look(errs, path, raw, inherited)
     if raw.transitions ~= nil then
         transitions = normalize_transitions(errs, field_path(path, 'transitions'), raw.transitions)
     end
+    local terminators = inherited.terminators
+    if raw.terminators ~= nil then
+        terminators = normalize_terminators(errs, field_path(path, 'terminators'), raw.terminators)
+    end
     local edges = inherited.edges
     if raw.edges ~= nil then
         edges = raw.edges
@@ -528,6 +567,7 @@ local function look(errs, path, raw, inherited)
         edges = edges,
         centering = raw.centering or inherited.centering,
         transitions = transitions and vim.deepcopy(transitions),
+        terminators = terminators and vim.deepcopy(terminators),
     }
 end
 
@@ -595,6 +635,7 @@ function M.normalize(opts)
         edges = false,
         centering = 'window',
         transitions = M.DEFAULT_TRANSITIONS,
+        terminators = {},
     })
     local lines = {}
     if check_type(errs, 'lines', opts.lines, TABLE, 'a list of lines') and opts.lines then

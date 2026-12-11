@@ -358,7 +358,12 @@ local function line_state(line)
         st = setmetatable({
             epoch = epoch,
             p = p,
-            tl = { transitions = line.transitions, edges = line.edges, fill = p.fill_color },
+            tl = {
+                transitions = line.transitions,
+                terminators = line.terminators,
+                edges = line.edges,
+                fill = p.fill_color,
+            },
             known = setmetatable({}, { __mode = 'k' }),
             fill_text = '%#' .. hl.group { bg = p.fill, fg = p.default_fg, nocombine = true } .. '#',
         }, LINE_STATE)

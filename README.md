@@ -162,9 +162,10 @@ The gaps between groups are drawn in the line's `fill`.
 | `fill` | Colour of the gaps: `#rrggbb`, or a highlight group whose visible background is taken. Default `'StatusLine'`. |
 | `transitions` | The cells drawn at boundaries, see [Transitions](#-transitions). |
 | `edges` | Whether the outer edges transition against the fill. Default `false`. |
+| `terminators` | The cells that end each group, whichever of its segments show, see [Transitions](#-transitions). |
 | `centering` | `'window'` (default) centres on the window; `'gap'` always centres in the gap, like `%=`. |
 
-`fill`, `transitions`, `edges` and `centering` given to `setup` are the defaults of every line, so a configuration sets its look once and each line overrides only what differs.
+`fill`, `transitions`, `terminators`, `edges` and `centering` given to `setup` are the defaults of every line, so a configuration sets its look once and each line overrides only what differs.
 
 ### 🪟 Inactive windows and special buffers
 
@@ -581,6 +582,19 @@ lines = {
 A `transitions` table replaces the default whole, so `same` is optional: without it, neighbours of equal background meet without a glyph.
 A segment's `transition`, set on the segment or on its line entry, replaces the line's at the boundaries it owns where backgrounds differ.
 Cells may be several, such as a centred diagonal `{ { '🮞', ink = 'right' }, { '🮜', ink = 'left' } }`, and a gap shrinks to nothing when the line is full, so the two transitions beside it then meet back to back, still correctly coloured.
+
+A group's ends can differ from the transitions inside it.
+`terminators` replaces the transition between a group's first or last visible segment and a gap or the line's edge, so the group keeps its shape whichever of its segments are hidden:
+
+```lua
+local open, close = { { '\u{e0b6}', ink = 'right' } }, { { '\u{e0b4}', ink = 'left' } }
+-- pills: chevrons inside each group, every group rounded against its gaps
+terminators = { left = { right = close }, center = { left = open, right = close }, right = { left = open } },
+```
+
+The ends against the line's edges, `left.left` and `right.right`, draw even without `edges`.
+A terminator wins over a segment's own `transition` while that segment ends its group, and neighbours of equal background still meet with `same`.
+
 The [bubbles](recipes/README.md#-bubbles), [slanted](recipes/README.md#-slanted) and [minimal](recipes/README.md#-minimal) recipes are complete lines in three of these styles.
 
 ## 🧰 Core segments

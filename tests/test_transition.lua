@@ -7,7 +7,7 @@ local transition = require 'seamline.transition'
 local eq, expect = MiniTest.expect.equality, MiniTest.expect
 local FILL = layout.FILL
 
-local T = H.new_set { 'Transitions', 'Segment specification/Styles', 'Layout/Algorithm' }
+local T = H.new_set { 'Transitions', 'Transitions/Terminators', 'Segment specification/Styles', 'Layout/Algorithm' }
 
 local ARROW_RIGHT, ARROW_LEFT, THIN = '\u{e0b0}', '\u{e0b2}', '\u{e0b1}'
 
@@ -150,6 +150,89 @@ T['a zero-width gap draws both boundaries back to back'] = function()
     eq(cells(b, 2), { cell(ARROW_LEFT, 'B', 'F', 'right') })
 end
 
+local OPEN, CLOSE = { { glyph = '\u{e0b6}', ink = 'right' } }, { { glyph = '\u{e0b4}', ink = 'left' } }
+local OPEN_G, CLOSE_G = '\u{e0b6}', '\u{e0b4}'
+local PILL = { left = { right = CLOSE }, center = { left = OPEN, right = CLOSE }, right = { left = OPEN } }
+
+T['a terminator replaces the transition at the end of its group'] = function()
+    local b = transition.resolve(
+        { seg('left', 'A'), seg('left', 'B'), FILL, seg('right', 'C') },
+        line { terminators = { left = { right = CLOSE } } }
+    )
+    eq(cells(b, 1), { cell(ARROW_RIGHT, 'A', 'B', 'left') })
+    eq(cells(b, 2), { cell(CLOSE_G, 'B', 'F', 'left') })
+    eq(cells(b, 3), { cell(ARROW_LEFT, 'C', 'F', 'right') })
+end
+
+T['a terminator follows the last visible segment of its group'] = function()
+    local tl = line { terminators = { left = { right = CLOSE } } }
+    -- B hidden: A is now last, and the terminator moves to it.
+    local b = transition.resolve({ seg('left', 'A'), FILL, seg('right', 'C') }, tl)
+    eq(cells(b, 1), { cell(CLOSE_G, 'A', 'F', 'left') })
+    -- The whole group hidden: nothing is left to terminate.
+    local empty = transition.resolve({ FILL, seg('right', 'C') }, tl)
+    eq(cells(empty, 1), { cell(ARROW_LEFT, 'C', 'F', 'right') })
+end
+
+T['pill terminators close every group against its gaps'] = function()
+    local b = transition.resolve({
+        seg('left', 'A'),
+        FILL,
+        seg('center', 'M', { half = -1 }),
+        seg('center', 'N', { half = 1 }),
+        FILL,
+        seg('right', 'C'),
+        seg('right', 'D'),
+    }, line { terminators = PILL })
+    eq(cells(b, 1), { cell(CLOSE_G, 'A', 'F', 'left') })
+    eq(cells(b, 2), { cell(OPEN_G, 'M', 'F', 'right') })
+    eq(cells(b, 3), { cell(ARROW_RIGHT, 'M', 'N', 'left') })
+    eq(cells(b, 4), { cell(CLOSE_G, 'N', 'F', 'left') })
+    eq(cells(b, 5), { cell(OPEN_G, 'C', 'F', 'right') })
+    eq(cells(b, 6), { cell(ARROW_LEFT, 'D', 'C', 'right') })
+end
+
+T["a terminator wins over a segment's transition only at the group end"] = function()
+    local slant = { { glyph = '/', ink = 'left' } }
+    local tl = line { terminators = { left = { right = CLOSE } } }
+    local inner = transition.resolve({ seg('left', 'A', { transition = slant }), seg('left', 'B'), FILL }, tl)
+    eq(cells(inner, 1), { cell('/', 'A', 'B', 'left') })
+    local last = transition.resolve({ seg('left', 'A', { transition = slant }), FILL }, tl)
+    eq(cells(last, 1), { cell(CLOSE_G, 'A', 'F', 'left') })
+end
+
+T['a terminator against an equal background yields to same'] = function()
+    local b = transition.resolve({ seg('left', 'A'), seg('left', 'F'), FILL }, line { terminators = PILL })
+    eq(cells(b, 2), { cell(THIN, 'fgF', 'F', 'fg') })
+end
+
+T['an outer-edge terminator draws without edges'] = function()
+    local seq = { seg('left', 'A'), FILL, seg('right', 'B') }
+    local b = transition.resolve(seq, line { terminators = { left = { left = OPEN }, right = { right = CLOSE } } })
+    eq({ b[1].owner, b[4].owner }, { 'right', 'left' })
+    eq(cells(b, 0), { cell(OPEN_G, 'A', 'F', 'right') })
+    eq(cells(b, 3), { cell(CLOSE_G, 'B', 'F', 'left') })
+    -- A terminator of one edge leaves the other as `edges` says.
+    local one = transition.resolve(seq, line { terminators = { left = { left = OPEN } } })
+    eq(one[4].cells, {})
+    -- Edges on: the terminator replaces the line's transition there.
+    local on = transition.resolve(seq, line { edges = true, terminators = { right = { right = CLOSE } } })
+    eq(cells(on, 0), { cell(ARROW_LEFT, 'A', 'F', 'right') })
+    eq(cells(on, 3), { cell(CLOSE_G, 'B', 'F', 'left') })
+end
+
+T['terminators meet back to back across a zero-width gap'] = function()
+    local b = transition.resolve({ seg('left', 'A'), FILL, seg('right', 'B') }, line { terminators = PILL })
+    eq(cells(b, 1), { cell(CLOSE_G, 'A', 'F', 'left') })
+    eq(cells(b, 2), { cell(OPEN_G, 'B', 'F', 'right') })
+end
+
+T['a multi-cell terminator counts every cell'] = function()
+    local wide = { { glyph = '(', ink = 'right' }, { glyph = ')', ink = 'left' } }
+    eq(transition.width(seg('left', 'A'), FILL, line { terminators = { left = { right = wide } } }), 2)
+    eq(transition.width(seg('left', 'A'), seg('left', 'B'), line { terminators = { left = { right = wide } } }), 1)
+end
+
 T['the sequence holds one gap, or two around the centre'] = function()
     local l, c, r = seg('left', 'A'), seg('center', 'B', { half = 0 }), seg('right', 'C')
     eq(transition.sequence({ l }, {}, { r }), { l, FILL, r })
@@ -227,6 +310,18 @@ local function generated(rng)
     local tl = line { edges = gen.edges, fill = 'c0' }
     if rng.int(0, 1) == 1 then
         tl.transitions = { left = spec.DEFAULT_TRANSITIONS.left, right = spec.DEFAULT_TRANSITIONS.right }
+    end
+    -- Terminators of one or two cells on random group ends, so they change the widths layout must account for.
+    tl.terminators = {}
+    for _, group in ipairs { 'left', 'center', 'right' } do
+        for _, end_ in ipairs { 'left', 'right' } do
+            local n = rng.int(0, 2)
+            if n > 0 then
+                tl.terminators[group] = tl.terminators[group] or {}
+                tl.terminators[group][end_] = n == 1 and CLOSE
+                    or { { glyph = '(', ink = 'right' }, { glyph = ')', ink = 'left' } }
+            end
+        end
     end
     local side = sides(gen)
     local function boundary_width(a, b, wa, wb)

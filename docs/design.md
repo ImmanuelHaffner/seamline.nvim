@@ -104,6 +104,7 @@ Layout never sheds a segment to keep `center` on the window's axis: hiding conte
 | `edges` | Whether the line's outer edges transition against `fill`; default `false`. |
 | `transitions` | Glyphs for the `left`, `right` and `same` boundaries, see **Transitions**; a table given here replaces the default whole, so it must set `left` and `right`, while `same` stays optional. |
 | `centering` | `'window'` (default) or `'gap'`, as above. |
+| `terminators` | Glyphs that end a group whatever it currently shows, per group and end, see **Terminators** under **Transitions**; a table given here replaces the inherited one whole, and the default is none. |
 
 Every field except `when` and the groups defaults to the field of the same name in `setup`, so a configuration sets its look once and a special line overrides only what differs.
 `setup` additionally takes `segments`, `lines` and `override_local` (see **Draw**).
@@ -572,7 +573,7 @@ The sequence of a line is its visible segments with `fill` items standing in for
 Each boundary between two adjacent items gets one transition, *owned* by one side: in `left`, a segment owns the boundary after it; in `right`, the boundary before it.
 `center` mirrors the sides around its middle, so every transition faces the gap it borders: a boundary between a centre segment and a gap belongs to the segment, in the `right` style on the centre's left and the `left` style on its right, and a boundary between two centre segments belongs to the one nearer the middle, in the `right` style left of the middle and the `left` style right of it.
 The middle is that of the centre entries the line lists, whether or not they are visible, so a boundary's owner never depends on what layout hides elsewhere; a boundary with the middle between its two sides, which happens for an even count or when the middle segment is hidden, belongs to its left side, in the `left` style.
-The line's edges have no transition unless the line sets `edges = true`, in which case the outer edges transition against `fill`, owned by the segment at the edge and facing outwards: the left edge in the `right` style, the right edge in the `left` style.
+The line's edges have no transition unless the line sets `edges = true`, or a terminator for that edge (see **Terminators**), in which case the outer edges transition against `fill`, owned by the segment at the edge and facing outwards: the left edge in the `right` style, the right edge in the `left` style.
 
 A gap can shrink to zero cells when the line is exactly full; its two transitions are then drawn back to back with no fill between them.
 That is still coloured correctly, and it means no transition appears or disappears with the width, which layout would otherwise have to anticipate.
@@ -594,6 +595,28 @@ Multi-cell transitions express shapes such as a centred diagonal, `{ { '🮞', i
 A segment's `transition` field, a list of cells like those above, replaces the line's `left` or `right` at the boundaries it owns whose backgrounds differ; where they are equal, the line's `same` still applies.
 
 Since the owner is found among *visible* items only, a hidden segment never leaves a transition behind, and its neighbours meet directly.
+
+### Terminators
+
+A group's *outer boundaries* are those between its first or last visible segment and a gap or a line edge.
+A terminator is a list of cells, like a transition, that replaces the transition at one of them, so a group keeps the same ends however many of its segments are hidden, and a style can shape groups as a whole while the transitions inside them stay those of the line:
+
+```lua
+local open, close = { { '\u{e0b6}', ink = 'right' } }, { { '\u{e0b4}', ink = 'left' } }
+terminators = {                                 -- pills: every group rounded against its gaps
+    left = { right = close },
+    center = { left = open, right = close },
+    right = { left = open },
+}
+```
+
+Each group takes `left` and `right`, naming the end of the group, both optional.
+The boundary keeps its owner and its colours, since a group's outer boundaries already belong to its own segments: only the cells change.
+A terminator takes precedence over the owner's `transition`, but only at the outer boundary; the same segment elsewhere in its group still draws its own.
+Where both backgrounds are equal, the line's `same` applies, as for any transition.
+
+The ends against the line's edges, `left.left` and `right.right`, draw even with `edges = false`, since giving one asks for it; the other edge still follows `edges`.
+A group with no visible segment has no outer boundaries, so its terminators draw nothing, and layout counts a terminator's cells like those of the transition it replaces.
 
 ## Clicks
 
